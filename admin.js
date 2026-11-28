@@ -21,3 +21,73 @@ window.saveTracking=async id=>{let value=$("track-"+id).value.trim();let r=await
 $("refreshOrders").onclick=loadOrders;
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("productsTab").hidden=b.dataset.tab!=="productsTab";$("ordersTab").hidden=b.dataset.tab!=="ordersTab"});
 init();
+// =====================================
+// PASSWORD RESET
+// =====================================
+
+// Membuat tombol Forgot Password
+const resetButton = document.createElement("button");
+resetButton.type = "button";
+resetButton.className = "acid-btn full";
+resetButton.textContent = "FORGOT PASSWORD?";
+$("loginForm").appendChild(resetButton);
+
+// Mengirim email reset password
+resetButton.onclick = async () => {
+    const email = $("loginForm").elements.email.value.trim();
+
+    if (!email) {
+        $("loginMessage").textContent =
+            "Masukkan email admin terlebih dahulu.";
+        return;
+    }
+
+    resetButton.disabled = true;
+    $("loginMessage").textContent =
+        "Mengirim email reset password...";
+
+    try {
+        const { error } =
+            await client.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin + "/admin.html"
+            });
+
+        $("loginMessage").textContent = error
+            ? error.message
+            : "Link reset password sudah dikirim. Periksa email Baginda.";
+
+    } catch (error) {
+        $("loginMessage").textContent = error.message;
+    }
+
+    resetButton.disabled = false;
+};
+
+// Mendeteksi link pemulihan password
+client.auth.onAuthStateChange(async (event) => {
+    if (event !== "PASSWORD_RECOVERY") return;
+
+    const password = window.prompt(
+        "Masukkan password admin yang baru (minimal 6 karakter):"
+    );
+
+    if (!password) {
+        $("loginMessage").textContent =
+            "Penggantian password dibatalkan.";
+        return;
+    }
+
+    if (password.length < 6) {
+        $("loginMessage").textContent =
+            "Password minimal harus 6 karakter.";
+        return;
+    }
+
+    const { error } = await client.auth.updateUser({
+        password: password
+    });
+
+    $("loginMessage").textContent = error
+        ? error.message
+        : "Password berhasil diperbarui. Silakan login kembali.";
+});
