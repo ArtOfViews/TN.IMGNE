@@ -1,1 +1,0 @@
-{"name":"tn-imgne-final-store","version":"3.0.0","private":true,"description":"Tn.Imgne underground independent goods storefront","dependencies":{"@supabase/supabase-js":"^2.49.1"}}
