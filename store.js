@@ -1,33 +1,444 @@
-const cfg=window.TN_CONFIG;let sb=null;try{if(cfg.SUPABASE_URL.startsWith("https://")&&!cfg.SUPABASE_URL.includes("YOUR-PROJECT"))sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY)}catch(e){}
-const seed=[
-{id:"demo1",name:"SIGNAL / 001 TEE",category:"Industrial Series",price:185000,description:"Heavyweight oversized tee / Black",tag:"NEW DROP",sizes:["S","M","L","XL"],colors:["Black"],stock:20,image_url:"",code:"SIGNAL"},
-{id:"demo2",name:"NOISE THEORY TEE",category:"Chaos Department",price:195000,description:"Graphic backprint / Washed black",tag:"LIMITED",sizes:["S","M","L","XL"],colors:["Washed Black"],stock:12,image_url:"",code:"NOISE"},
-{id:"demo3",name:"UNDERGROUND TEE",category:"Underground Society",price:185000,description:"Independent uniform / Black",tag:"CORE ITEM",sizes:["S","M","L","XL"],colors:["Black"],stock:15,image_url:"",code:"UGND"},
-{id:"demo4",name:"UTILITY DIVISION CAP",category:"Industrial Series",price:125000,description:"Structured cap / Adjustable",tag:"",sizes:["One Size"],colors:["Black"],stock:8,image_url:"",code:"UTILITY"},
-{id:"demo5",name:"DAILY STATIC TEE",category:"Daily Uniform",price:165000,description:"Minimal front mark / Charcoal",tag:"",sizes:["S","M","L","XL"],colors:["Charcoal"],stock:25,image_url:"",code:"STATIC"},
-{id:"demo6",name:"CHAOS DEPT. HOODIE",category:"Chaos Department",price:325000,description:"Heavy fleece / Relaxed fit",tag:"COMING SOON",sizes:["M","L","XL"],colors:["Black"],stock:0,image_url:"",code:"CHAOS"}];
-let inventory=seed;let cart=JSON.parse(localStorage.getItem("tn_cart")||"[]");let activeFilter="All";
-const rupiah=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n||0);
-const toast=t=>{let el=document.getElementById("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)};
-async function loadProducts(){if(sb){let {data,error}=await sb.from("products").select("*").eq("is_active",true).order("created_at",{ascending:false});if(!error&&data)inventory=data;}renderProducts();}
-function renderProducts(){let list=inventory.filter(p=>activeFilter==="All"||p.category===activeFilter);document.getElementById("products").innerHTML=list.map(p=>`<article class="product-card"><div class="product-photo">${p.image_url?`<img src="${p.image_url}" alt="${p.name}" loading="lazy">`:`<div class="product-art">${p.code||p.name.split(" ")[0]}<small>TN.IMGNE / OBJECT</small></div>`}${p.tag?`<span class="tag">${p.tag}</span>`:""}</div><div class="product-detail"><div><h3>${p.name}</h3><p>${p.description||""} · ${(p.category||"").toUpperCase()}</p></div><span class="price">${rupiah(p.price)}</span></div><button class="add-btn" onclick="addToCart('${p.id}')">${p.stock>0?"ADD TO BAG +":"OUT OF STOCK"}</button></article>`).join("")||"<p>No products in this collection yet.</p>";}
-function saveCart(){localStorage.setItem("tn_cart",JSON.stringify(cart));renderCart();}
-function addToCart(id){let p=inventory.find(x=>String(x.id)===String(id));if(!p||p.stock<1)return toast("Product is out of stock");let line=cart.find(x=>String(x.id)===String(id));if(line)line.qty=Math.min(line.qty+1,p.stock);else cart.push({id:p.id,qty:1,size:(p.sizes||["One Size"])[0],color:(p.colors||["Default"])[0]});saveCart();toast("Added to your bag");}
-function cartProduct(line){return inventory.find(p=>String(p.id)===String(line.id))||seed.find(p=>String(p.id)===String(line.id));}
-function renderCart(){let count=cart.reduce((a,x)=>a+x.qty,0),sub=cart.reduce((a,x)=>a+(cartProduct(x)?.price||0)*x.qty,0);document.getElementById("cartCount").textContent=count;document.getElementById("drawerCount").textContent=count;document.getElementById("cartSubtotal").textContent=rupiah(sub);document.getElementById("cartItems").innerHTML=cart.map((l,i)=>{let p=cartProduct(l);return p?`<div class="cart-row"><div><strong>${p.name}</strong><small>${rupiah(p.price)} · ${l.size} · ${l.color}</small><div class="qty"><button onclick="changeQty(${i},-1)">−</button>${l.qty}<button onclick="changeQty(${i},1)">+</button></div></div><button class="close" onclick="removeLine(${i})">×</button></div>`:""}).join("")||"<p class='loading'>Your bag is empty.</p>";}
-function changeQty(i,d){let p=cartProduct(cart[i]);cart[i].qty=Math.max(0,Math.min(p.stock,cart[i].qty+d));if(!cart[i].qty)cart.splice(i,1);saveCart();}
-function removeLine(i){cart.splice(i,1);saveCart();}
-const overlay=document.getElementById("overlay"),drawer=document.getElementById("cartDrawer"),modal=document.getElementById("checkoutModal");
-function openDrawer(){overlay.classList.add("show");drawer.classList.add("show")}function closeAll(){overlay.classList.remove("show");drawer.classList.remove("show");modal.classList.remove("show")}
-document.getElementById("openCart").onclick=openDrawer;document.querySelectorAll("[data-close]").forEach(x=>x.onclick=closeAll);overlay.onclick=closeAll;
-document.getElementById("checkoutStart").onclick=()=>{if(!cart.length)return toast("Your bag is empty");drawer.classList.remove("show");modal.classList.add("show");renderCheckout();};
-document.querySelector("[data-checkout-close]").onclick=closeAll;
-function shippingValue(){return {REGULAR:20000,EXPRESS:35000,PICKUP:0}[document.getElementById("shipping").value]||0}
-function renderCheckout(){let sub=cart.reduce((a,l)=>a+(cartProduct(l)?.price||0)*l.qty,0),ship=shippingValue();document.getElementById("checkoutLines").innerHTML=cart.map(l=>{let p=cartProduct(l);return `<div class="checkout-line"><span>${p.name} × ${l.qty}</span><b>${rupiah(p.price*l.qty)}</b></div>`}).join("");document.getElementById("checkoutSubtotal").textContent=rupiah(sub);document.getElementById("shippingCost").textContent=rupiah(ship);document.getElementById("checkoutTotal").textContent=rupiah(sub+ship);}
-document.getElementById("shipping").onchange=renderCheckout;
-document.getElementById("checkoutForm").onsubmit=async e=>{e.preventDefault();if(!cart.length)return toast("Your bag is empty");if(!sb)return toast("Connect Supabase and deploy payment functions first.");let form=Object.fromEntries(new FormData(e.target));let btn=document.getElementById("payButton");btn.disabled=true;btn.textContent="CREATING PAYMENT...";try{let {data:{session}}=await sb.auth.getSession();let response=await fetch("/.netlify/functions/create-payment",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${session?.access_token||""}`},body:JSON.stringify({customer:form,items:cart.map(l=>({product_id:l.id,quantity:l.qty,size:l.size,color:l.color})),shipping_cost:shippingValue()})});let result=await response.json();if(!response.ok)throw new Error(result.error||"Payment could not be created");if(result.redirect_url){window.location.href=result.redirect_url}else throw new Error("Payment URL is missing");}catch(err){toast(err.message)}finally{btn.disabled=false;btn.textContent="CONTINUE TO PAYMENT ↗"}};
-document.getElementById("filters").onclick=e=>{let b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()};
-document.querySelectorAll("[data-collection]").forEach(a=>a.onclick=()=>{activeFilter=a.dataset.collection;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x.dataset.filter===activeFilter));renderProducts()});
-document.getElementById("hamb").onclick=()=>document.getElementById("nav").classList.toggle("open");
-document.getElementById("chatFloat").href=`https://wa.me/${cfg.WHATSAPP_NUMBER}?text=${encodeURIComponent("Halo Tn.Imgne, saya ingin bertanya tentang produk.")}`;document.getElementById("igLink").href=cfg.INSTAGRAM_URL;document.getElementById("footerIg").href=cfg.INSTAGRAM_URL;
-loadProducts();renderCart();
+/* TN.IMGNE storefront
+   Reliable inventory loading, stock display and cart validation.
+*/
+const cfg = window.TN_CONFIG || {};
+const $ = (id) => document.getElementById(id);
+
+let sb = null;
+let inventory = [];
+let activeFilter = "All";
+let isLoadingProducts = false;
+let lastProductsLoad = 0;
+let productsChannel = null;
+
+try {
+  if (
+    window.supabase?.createClient &&
+    typeof cfg.SUPABASE_URL === "string" &&
+    cfg.SUPABASE_URL.startsWith("https://") &&
+    typeof cfg.SUPABASE_ANON_KEY === "string" &&
+    cfg.SUPABASE_ANON_KEY.length > 10
+  ) {
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+  }
+} catch (error) {
+  console.error("[Tn.Imgne] Supabase initialization failed:", error);
+}
+
+function readCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("tn_cart") || "[]");
+    return Array.isArray(saved)
+      ? saved.filter((line) => line && line.id != null && Number(line.qty) > 0)
+          .map((line) => ({ ...line, qty: Math.floor(Number(line.qty)) }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+let cart = readCart();
+
+const rupiah = (value) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(Number(value) || 0);
+
+const escapeHTML = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+
+function toast(message) {
+  const el = $("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  window.setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function setProductsMessage(message, showRetry = false) {
+  const container = $("products");
+  if (!container) return;
+  container.innerHTML = `<div class="inventory-message"><p class="loading">${escapeHTML(message)}</p>${
+    showRetry ? '<button class="add-btn" type="button" data-retry-products>TRY AGAIN ↻</button>' : ""
+  }</div>`;
+}
+
+function normalizeProduct(product) {
+  return {
+    ...product,
+    id: String(product.id),
+    name: String(product.name || "Untitled product"),
+    category: String(product.category || ""),
+    description: String(product.description || ""),
+    tag: String(product.tag || ""),
+    code: String(product.code || ""),
+    price: Number(product.price) || 0,
+    stock: Math.max(0, Math.floor(Number(product.stock) || 0)),
+    sizes: Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ["One Size"],
+    colors: Array.isArray(product.colors) && product.colors.length ? product.colors : ["Default"]
+  };
+}
+
+async function loadProducts({ force = false } = {}) {
+  if (isLoadingProducts) return;
+  if (!sb) {
+    setProductsMessage("Inventory connection is not configured. Please contact the store.", true);
+    return;
+  }
+
+  isLoadingProducts = true;
+  if (!inventory.length) setProductsMessage("Loading inventory...");
+
+  try {
+    const { data, error } = await sb
+      .from("products")
+      .select("id,name,category,price,stock,description,tag,sizes,colors,image_url,code,is_active,created_at")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Unexpected inventory response.");
+
+    inventory = data.map(normalizeProduct);
+    lastProductsLoad = Date.now();
+    renderProducts();
+    syncCartWithInventory();
+  } catch (error) {
+    console.error("[Tn.Imgne] Could not load inventory:", error);
+    if (inventory.length) {
+      renderProducts();
+      toast("Inventory could not refresh. Showing the last loaded data.");
+    } else {
+      setProductsMessage("Products could not be loaded. Check your connection and try again.", true);
+    }
+  } finally {
+    isLoadingProducts = false;
+  }
+}
+
+function productArt(product) {
+  const label = escapeHTML(product.code || product.name.split(" ")[0]);
+  return `<div class="product-art">${label}<small>TN.IMGNE / OBJECT</small></div>`;
+}
+
+function renderProducts() {
+  const container = $("products");
+  if (!container) return;
+
+  const list = inventory.filter((product) =>
+    activeFilter === "All" || product.category === activeFilter
+  );
+
+  if (!list.length) {
+    container.innerHTML = '<p class="loading">No products in this collection yet.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((product) => {
+    const image = product.image_url
+      ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy" data-product-image>`
+      : productArt(product);
+    const stockLabel = product.stock > 0
+      ? `STOCK: ${product.stock}`
+      : "OUT OF STOCK";
+
+    return `
+      <article class="product-card" data-product-card="${escapeHTML(product.id)}">
+        <div class="product-photo">
+          ${image}
+          ${product.tag ? `<span class="tag">${escapeHTML(product.tag)}</span>` : ""}
+        </div>
+        <div class="product-detail">
+          <div>
+            <h3>${escapeHTML(product.name)}</h3>
+            <p>${escapeHTML(product.description)}${product.description ? " · " : ""}${escapeHTML(product.category.toUpperCase())}</p>
+          </div>
+          <span class="price">${rupiah(product.price)}</span>
+        </div>
+        <p class="product-stock" aria-live="polite">${stockLabel}</p>
+        <button class="add-btn" type="button" data-add-product="${escapeHTML(product.id)}" ${product.stock < 1 ? "disabled" : ""}>
+          ${product.stock > 0 ? "ADD TO BAG +" : "OUT OF STOCK"}
+        </button>
+      </article>`;
+  }).join("");
+}
+
+function findProduct(id) {
+  return inventory.find((product) => String(product.id) === String(id)) || null;
+}
+
+function syncCartWithInventory() {
+  cart = cart.filter((line) => {
+    const product = findProduct(line.id);
+    if (!product || product.stock < 1) return false;
+    line.qty = Math.min(line.qty, product.stock);
+    return line.qty > 0;
+  });
+  saveCart();
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem("tn_cart", JSON.stringify(cart));
+  } catch (error) {
+    console.warn("[Tn.Imgne] Could not save cart:", error);
+  }
+  renderCart();
+}
+
+function addToCart(id) {
+  const product = findProduct(id);
+  if (!product || product.stock < 1) return toast("Product is out of stock");
+
+  const line = cart.find((item) => String(item.id) === String(id));
+  if (line) {
+    if (line.qty >= product.stock) return toast("Maximum available stock reached");
+    line.qty += 1;
+  } else {
+    cart.push({
+      id: product.id,
+      qty: 1,
+      size: product.sizes[0],
+      color: product.colors[0]
+    });
+  }
+  saveCart();
+  toast("Added to your bag");
+}
+
+function cartProduct(line) {
+  return findProduct(line.id);
+}
+
+function renderCart() {
+  const count = cart.reduce((sum, line) => sum + line.qty, 0);
+  const subtotal = cart.reduce((sum, line) => {
+    const product = cartProduct(line);
+    return sum + (product ? product.price * line.qty : 0);
+  }, 0);
+
+  if ($("cartCount")) $("cartCount").textContent = count;
+  if ($("drawerCount")) $("drawerCount").textContent = count;
+  if ($("cartSubtotal")) $("cartSubtotal").textContent = rupiah(subtotal);
+
+  if ($("cartItems")) {
+    $("cartItems").innerHTML = cart.map((line, index) => {
+      const product = cartProduct(line);
+      if (!product) return "";
+      return `
+        <div class="cart-row">
+          <div>
+            <strong>${escapeHTML(product.name)}</strong>
+            <small>${rupiah(product.price)} · ${escapeHTML(line.size)} · ${escapeHTML(line.color)}</small>
+            <div class="qty">
+              <button type="button" data-change-qty="${index}" data-delta="-1">−</button>
+              ${line.qty}
+              <button type="button" data-change-qty="${index}" data-delta="1">+</button>
+            </div>
+          </div>
+          <button class="close" type="button" data-remove-line="${index}" aria-label="Remove item">×</button>
+        </div>`;
+    }).join("") || "<p class='loading'>Your bag is empty.</p>";
+  }
+}
+
+function changeQty(index, delta) {
+  const line = cart[index];
+  if (!line) return;
+  const product = cartProduct(line);
+  if (!product) {
+    cart.splice(index, 1);
+    return saveCart();
+  }
+  const nextQty = line.qty + delta;
+  if (nextQty > product.stock) return toast("Maximum available stock reached");
+  if (nextQty <= 0) cart.splice(index, 1);
+  else line.qty = nextQty;
+  saveCart();
+}
+
+function removeLine(index) {
+  cart.splice(index, 1);
+  saveCart();
+}
+
+const overlay = $("overlay");
+const drawer = $("cartDrawer");
+const modal = $("checkoutModal");
+
+function openDrawer() {
+  overlay?.classList.add("show");
+  drawer?.classList.add("show");
+}
+function closeAll() {
+  overlay?.classList.remove("show");
+  drawer?.classList.remove("show");
+  modal?.classList.remove("show");
+}
+
+$("openCart")?.addEventListener("click", openDrawer);
+document.querySelectorAll("[data-close]").forEach((element) => element.addEventListener("click", closeAll));
+overlay?.addEventListener("click", closeAll);
+$("checkoutStart")?.addEventListener("click", () => {
+  if (!cart.length) return toast("Your bag is empty");
+  drawer?.classList.remove("show");
+  modal?.classList.add("show");
+  renderCheckout();
+});
+document.querySelector("[data-checkout-close]")?.addEventListener("click", closeAll);
+
+function shippingValue() {
+  return ({ REGULAR: 20000, EXPRESS: 35000, PICKUP: 0 })[$("shipping")?.value] ?? 0;
+}
+
+function renderCheckout() {
+  const validLines = cart.map((line) => ({ line, product: cartProduct(line) }))
+    .filter((item) => item.product);
+  const subtotal = validLines.reduce((sum, item) => sum + item.product.price * item.line.qty, 0);
+  const shipping = shippingValue();
+
+  $("checkoutLines").innerHTML = validLines.map(({ line, product }) =>
+    `<div class="checkout-line"><span>${escapeHTML(product.name)} × ${line.qty}</span><b>${rupiah(product.price * line.qty)}</b></div>`
+  ).join("");
+  $("checkoutSubtotal").textContent = rupiah(subtotal);
+  $("shippingCost").textContent = rupiah(shipping);
+  $("checkoutTotal").textContent = rupiah(subtotal + shipping);
+}
+
+$("shipping")?.addEventListener("change", renderCheckout);
+
+$("checkoutForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!cart.length) return toast("Your bag is empty");
+  if (!sb) return toast("Store connection is unavailable.");
+
+  const button = $("payButton");
+  const form = Object.fromEntries(new FormData(event.target));
+  button.disabled = true;
+  button.textContent = "CHECKING STOCK...";
+
+  try {
+    // Recheck stock immediately before requesting payment.
+    const { data, error } = await sb
+      .from("products")
+      .select("id,stock,is_active")
+      .in("id", cart.map((line) => line.id));
+    if (error) throw error;
+
+    const current = new Map((data || []).map((product) => [String(product.id), product]));
+    for (const line of cart) {
+      const product = current.get(String(line.id));
+      if (!product || !product.is_active || Number(product.stock) < line.qty) {
+        throw new Error("Some products are no longer available in the requested quantity. Please refresh your bag.");
+      }
+    }
+
+    button.textContent = "CREATING PAYMENT...";
+    const { data: authData, error: authError } = await sb.auth.getSession();
+    if (authError) throw authError;
+
+    const response = await fetch("/.netlify/functions/create-payment", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${authData.session?.access_token || ""}`
+      },
+      body: JSON.stringify({
+        customer: form,
+        items: cart.map((line) => ({
+          product_id: line.id,
+          quantity: line.qty,
+          size: line.size,
+          color: line.color
+        })),
+        shipping_cost: shippingValue()
+      })
+    });
+
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Payment could not be created");
+    if (!result.redirect_url) throw new Error("Payment URL is missing");
+
+    window.location.href = result.redirect_url;
+  } catch (error) {
+    console.error("[Tn.Imgne] Checkout failed:", error);
+    toast(error.message || "Checkout failed. Please try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "CONTINUE TO PAYMENT ↗";
+  }
+});
+
+$("products")?.addEventListener("click", (event) => {
+  if (event.target.closest("[data-retry-products]")) {
+    loadProducts({ force: true });
+    return;
+  }
+  const addButton = event.target.closest("[data-add-product]");
+  if (addButton) addToCart(addButton.dataset.addProduct);
+
+  const qtyButton = event.target.closest("[data-change-qty]");
+  if (qtyButton) changeQty(Number(qtyButton.dataset.changeQty), Number(qtyButton.dataset.delta));
+
+  const removeButton = event.target.closest("[data-remove-line]");
+  if (removeButton) removeLine(Number(removeButton.dataset.removeLine));
+});
+
+$("filters")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-filter]");
+  if (!button) return;
+  activeFilter = button.dataset.filter;
+  document.querySelectorAll(".filter").forEach((item) =>
+    item.classList.toggle("active", item === button)
+  );
+  renderProducts();
+});
+
+document.querySelectorAll("[data-collection]").forEach((link) => {
+  link.addEventListener("click", () => {
+    activeFilter = link.dataset.collection;
+    document.querySelectorAll(".filter").forEach((button) =>
+      button.classList.toggle("active", button.dataset.filter === activeFilter)
+    );
+    renderProducts();
+  });
+});
+
+$("hamb")?.addEventListener("click", () => $("nav")?.classList.toggle("open"));
+
+if ($("chatFloat")) {
+  $("chatFloat").href = `https://wa.me/${cfg.WHATSAPP_NUMBER || ""}?text=${encodeURIComponent("Halo Tn.Imgne, saya ingin bertanya tentang produk.")}`;
+}
+if ($("igLink")) $("igLink").href = cfg.INSTAGRAM_URL || "#";
+if ($("footerIg")) $("footerIg").href = cfg.INSTAGRAM_URL || "#";
+
+// Refresh stale inventory when a visitor returns to the tab or reopens the page.
+window.addEventListener("pageshow", () => {
+  if (Date.now() - lastProductsLoad > 30000) loadProducts();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - lastProductsLoad > 30000) loadProducts();
+});
+
+// Live updates when admin changes products or stock in Supabase.
+if (sb) {
+  productsChannel = sb
+    .channel("public-products-inventory")
+    .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
+      loadProducts({ force: true });
+    })
+    .subscribe((status) => {
+      if (status === "CHANNEL_ERROR") {
+        console.warn("[Tn.Imgne] Realtime subscription failed; periodic refresh remains available.");
+      }
+    });
+}
+
+loadProducts();
+renderCart();
