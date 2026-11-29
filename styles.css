@@ -342,3 +342,42 @@ button { cursor: pointer; }
   background: #e8e6dc;
   color: #252923;
 }
+/* Inventory status and resilient loading states */
+.product-stock {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font: 9px var(--mono);
+  letter-spacing: .6px;
+}
+.add-btn:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  color: var(--muted);
+  background: transparent;
+}
+.inventory-message {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 24px 0;
+}
+.inventory-message .add-btn {
+  max-width: 190px;
+}
+
+
+/* Keep the floating chat button clear of the Netlify deploy badge on desktop. */
+@media (min-width: 681px) {
+  .chat-float {
+    bottom: 96px;
+    right: 24px;
+  }
+}
+
+
+/* Keep the floating chat button clear of the Netlify deploy badge on phones. */
+@media (max-width: 680px) {
+  .chat-float {
+    bottom: 96px;
+    right: 12px;
+  }
+}
