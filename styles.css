@@ -364,20 +364,45 @@ button { cursor: pointer; }
   max-width: 190px;
 }
 
-
-/* Keep the floating chat button clear of the Netlify deploy badge on desktop. */
-@media (min-width: 681px) {
-  .chat-float {
-    bottom: 96px;
-    right: 24px;
-  }
+/* PRODUCT IMAGE TAP + FULLSCREEN PREVIEW */
+.product-image-button {
+  display: block; width: 100%; height: 100%; min-height: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; overflow: hidden;
+  cursor: zoom-in; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-
-
-/* Keep the floating chat button clear of the Netlify deploy badge on phones. */
+.product-image-button img {
+  display: block; width: 100%; height: 100%; min-height: 0;
+  object-fit: cover; object-position: center;
+}
+.product-image-button:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+.product-image-error { color: #e8e6dc; font: 11px var(--mono); letter-spacing: 1px; }
+.image-preview-modal[hidden] { display: none !important; }
+.image-preview-modal {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center;
+  justify-content: center; padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: rgba(8, 9, 8, .96); overscroll-behavior: contain;
+}
+.image-preview-content {
+  width: min(100%, 1100px); height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; min-height: 0;
+}
+.image-preview-content img {
+  display: block; max-width: 100%; max-height: calc(100% - 42px); width: auto; height: auto;
+  object-fit: contain; border: 1px solid #ffffff20; background: #171917;
+}
+.image-preview-content p {
+  margin: 0; max-width: 90%; color: #e8e6dc; text-align: center;
+  font: 10px var(--mono); letter-spacing: 1.4px; text-transform: uppercase;
+}
+.image-preview-close {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  z-index: 2; width: 46px; height: 46px; border: 1px solid #ffffff66; border-radius: 50%;
+  color: #fff; background: #171917; font-size: 30px; line-height: 1; cursor: pointer;
+  touch-action: manipulation;
+}
+body.image-preview-open { overflow: hidden; }
 @media (max-width: 680px) {
-  .chat-float {
-    bottom: 96px;
-    right: 12px;
-  }
+  .product-image-button { -webkit-user-select: none; user-select: none; }
+  .image-preview-modal { padding-inline: 10px; }
+  .image-preview-content img { max-width: 100%; max-height: calc(100% - 55px); }
 }
