@@ -122,6 +122,23 @@ async function loadProducts({ force = false } = {}) {
   }
 }
 
+function resolveProductImage(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/^(https?:)?\/\//i.test(raw) || /^(data|blob):/i.test(raw)) {
+    return raw.startsWith("//") ? `${window.location.protocol}${raw}` : raw;
+  }
+  if (!sb) return "";
+  // Also support older rows that stored only the Storage object path.
+  const path = raw.replace(/^\/?product-images\//, "").replace(/^\/+/, "");
+  try {
+    return sb.storage.from("product-images").getPublicUrl(path).data.publicUrl || "";
+  } catch (error) {
+    console.warn("[Tn.Imgne] Invalid product image path:", error);
+    return "";
+  }
+}
+
 function productArt(product) {
   const label = escapeHTML(product.code || product.name.split(" ")[0]);
   return `<div class="product-art">${label}<small>TN.IMGNE / OBJECT</small></div>`;
@@ -141,8 +158,9 @@ function renderProducts() {
   }
 
   container.innerHTML = list.map((product) => {
-    const image = product.image_url
-      ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy" data-product-image>`
+    const imageUrl = resolveProductImage(product.image_url);
+    const image = imageUrl
+      ? `<button class="product-image-button" type="button" data-preview-image="${escapeHTML(imageUrl)}" data-preview-name="${escapeHTML(product.name)}" aria-label="Preview ${escapeHTML(product.name)}"><img src="${escapeHTML(imageUrl)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-product-image></button>`
       : productArt(product);
     const stockLabel = product.stock > 0
       ? `STOCK: ${product.stock}`
@@ -375,7 +393,54 @@ $("checkoutForm")?.addEventListener("submit", async (event) => {
   }
 });
 
+function openImagePreview(src, name) {
+  const modal = $("imagePreviewModal");
+  const image = $("imagePreviewFull");
+  const title = $("imagePreviewTitle");
+  if (!modal || !image || !src) return;
+  image.src = src;
+  image.alt = name || "Product image";
+  if (title) title.textContent = name || "PRODUCT PREVIEW";
+  modal.hidden = false;
+  document.body.classList.add("image-preview-open");
+  $("imagePreviewClose")?.focus();
+}
+
+function closeImagePreview() {
+  const modal = $("imagePreviewModal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  $("imagePreviewFull").removeAttribute("src");
+  document.body.classList.remove("image-preview-open");
+}
+
+$("imagePreviewClose")?.addEventListener("click", closeImagePreview);
+$("imagePreviewModal")?.addEventListener("click", (event) => {
+  if (event.target === $("imagePreviewModal")) closeImagePreview();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeImagePreview();
+});
+
+// Replace broken remote images with a clear, styled fallback instead of a broken icon.
+$("products")?.addEventListener("error", (event) => {
+  const image = event.target.closest("img[data-product-image]");
+  if (!image) return;
+  const button = image.closest("[data-preview-image]");
+  if (button) {
+    const fallback = document.createElement("div");
+    fallback.className = "product-art product-image-error";
+    fallback.textContent = "IMAGE UNAVAILABLE";
+    button.replaceWith(fallback);
+  }
+}, true);
+
 $("products")?.addEventListener("click", (event) => {
+  const previewButton = event.target.closest("[data-preview-image]");
+  if (previewButton) {
+    openImagePreview(previewButton.dataset.previewImage, previewButton.dataset.previewName);
+    return;
+  }
   if (event.target.closest("[data-retry-products]")) {
     loadProducts({ force: true });
     return;
