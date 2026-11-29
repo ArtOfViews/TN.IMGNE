@@ -188,10 +188,18 @@
   </section>
 
   <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener" aria-label="Chat with Tn.Imgne">CHAT WITH US ↗</a>
+  <div class="image-preview-modal" id="imagePreviewModal" hidden role="dialog" aria-modal="true" aria-label="Product image preview">
+    <button class="image-preview-close" id="imagePreviewClose" type="button" aria-label="Close image preview">×</button>
+    <div class="image-preview-content">
+      <img id="imagePreviewFull" alt="Product preview">
+      <p id="imagePreviewTitle"></p>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=20261129-3"></script>
-  <script src="store.js?v=20261129-3"></script>
+  <script src="config.js?v=20261129-4"></script>
+  <script src="store.js?v=20261129-4"></script>
 </body>
 </html>
