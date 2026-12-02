@@ -48,3 +48,76 @@ body.admin-body{background:#11120f;color:#efeee7}.admin-top{height:75px;padding:
     height: 95px;
   }
 }
+
+/* MULTIPLE PRODUCT IMAGE UPLOAD */
+
+.image-upload-label {
+  display: block;
+}
+
+.image-upload-label input[type="file"] {
+  cursor: pointer;
+  padding: 14px !important;
+  border: 1px dashed #777d68 !important;
+  background: #20241c !important;
+}
+
+.image-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.image-preview-item {
+  position: relative;
+  min-width: 0;
+  padding: 7px;
+  background: #25291f;
+  border: 1px solid #454b3d;
+}
+
+.image-preview-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.image-preview-item small {
+  display: block;
+  margin-top: 7px;
+  color: #c0c4b5;
+  font: 9px var(--mono);
+}
+
+.image-preview-item .remove-image {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 50%;
+  background: #e5e5dc;
+  color: #111;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.image-preview-item .remove-image:hover {
+  background: #ff786b;
+  color: #111;
+}
+
+.form-actions button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .image-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
