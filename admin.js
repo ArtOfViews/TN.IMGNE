@@ -13,29 +13,32 @@ const notify = message => {
   const toast = $("adminToast");
   toast.textContent = message;
   toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 3000);
+  setTimeout(() => toast.classList.remove("show"), 3500);
 };
 
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[c]));
+function getProductImages(product) {
+  let images = product?.images;
 
-function productImages(product) {
-  let images = Array.isArray(product.images)
-    ? product.images.filter(Boolean)
-    : [];
-
-  if (!images.length && product.image_url) {
-    images = [product.image_url];
+  if (typeof images === "string") {
+    try {
+      images = JSON.parse(images);
+    } catch {
+      images = [];
+    }
   }
 
-  return [...new Set(images)];
+  if (Array.isArray(images) && images.length) {
+    return images.filter(Boolean);
+  }
+
+  return product?.image_url ? [product.image_url] : [];
 }
 
-async function init() {
-  const result = await client.auth.getSession();
-  session = result.data.session;
-  if (session) showDashboard();
+function init() {
+  client.auth.getSession().then(result => {
+    session = result.data.session;
+    if (session) showDashboard();
+  });
 }
 
 function showDashboard() {
@@ -47,11 +50,11 @@ function showDashboard() {
 $("loginForm").onsubmit = async event => {
   event.preventDefault();
 
-  const data = Object.fromEntries(new FormData(event.target));
+  const form = Object.fromEntries(new FormData(event.target));
 
   const result = await client.auth.signInWithPassword({
-    email: data.email,
-    password: data.password
+    email: form.email,
+    password: form.password
   });
 
   if (result.error) {
@@ -72,11 +75,15 @@ async function loadAll() {
 }
 
 async function loadProducts() {
-  const result = await client.from("products")
+  const result = await client
+    .from("products")
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (result.error) return notify(result.error.message);
+  if (result.error) {
+    notify(result.error.message);
+    return;
+  }
 
   products = result.data || [];
 
@@ -91,29 +98,37 @@ function renderProducts() {
     <table>
       <thead>
         <tr>
-          <th>IMAGE</th><th>PRODUCT</th><th>CATEGORY</th>
-          <th>PRICE</th><th>STOCK</th><th>STATUS</th><th>ACTIONS</th>
+          <th>IMAGE</th>
+          <th>PRODUCT</th>
+          <th>CATEGORY</th>
+          <th>PRICE</th>
+          <th>STOCK</th>
+          <th>STATUS</th>
+          <th>ACTIONS</th>
         </tr>
       </thead>
       <tbody>
         ${products.map(p => {
-          const images = productImages(p);
-
+          const images = getProductImages(p);
           return `
             <tr>
               <td>
-                ${images[0] ? `<img src="${esc(images[0])}" alt="">` : "—"}
-                ${images.length > 1 ? `<small> +${images.length - 1} photos</small>` : ""}
+                ${images.length
+                  ? `<img src="${images[0]}" alt="${p.name}">`
+                  : "—"}
+                ${images.length > 1
+                  ? `<small>+${images.length - 1} photos</small>`
+                  : ""}
               </td>
-              <td>${esc(p.name)}</td>
-              <td>${esc(p.category)}</td>
+              <td>${p.name}</td>
+              <td>${p.category}</td>
               <td>${Number(p.price).toLocaleString("id-ID")}</td>
               <td>${p.stock}</td>
               <td>${p.is_active ? "VISIBLE" : "HIDDEN"}</td>
               <td>
                 <div class="table-actions">
-                  <button type="button" onclick="editProduct('${esc(p.id)}')">EDIT</button>
-                  <button type="button" class="danger" onclick="deleteProduct('${esc(p.id)}')">DELETE</button>
+                  <button onclick="editProduct('${p.id}')">EDIT</button>
+                  <button class="danger" onclick="deleteProduct('${p.id}')">DELETE</button>
                 </div>
               </td>
             </tr>
@@ -127,20 +142,11 @@ function renderProducts() {
 $("newProduct").onclick = () => openForm();
 
 $("cancelProduct").onclick = () => {
-  const form = $("productForm");
-  form.hidden = true;
-  form.reset();
-  clearSelectedImages();
-};
-
-function clearSelectedImages() {
-  selectedImages.forEach(item => {
-    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-  });
-
+  $("productForm").hidden = true;
+  $("productForm").reset();
   selectedImages = [];
-  renderImagePreview();
-}
+  $("imagePreview").innerHTML = "";
+};
 
 function openForm(product) {
   const form = $("productForm");
@@ -148,16 +154,13 @@ function openForm(product) {
   form.hidden = false;
   form.reset();
 
+  selectedImages = [];
+  $("imageFiles").value = "";
+  $("imagePreview").innerHTML = "";
+
   $("formTitle").textContent = product ? "EDIT PRODUCT" : "ADD PRODUCT";
 
-  clearSelectedImages();
-
   if (product) {
-    selectedImages = productImages(product).map(url => ({
-      url,
-      existing: true
-    }));
-
     for (const [key, value] of Object.entries(product)) {
       const element = form.elements[key];
 
@@ -166,27 +169,35 @@ function openForm(product) {
       if (key === "sizes" || key === "colors") {
         element.value = (value || []).join(", ");
       } else if (key === "is_active") {
-        element.checked = !!value;
+        element.checked = value;
       } else if (key !== "image_url" && key !== "images") {
         element.value = value ?? "";
       }
     }
+
+    selectedImages = getProductImages(product).map(url => ({
+      url,
+      existing: true
+    }));
   } else {
     form.elements.is_active.checked = true;
   }
 
   renderImagePreview();
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  form.scrollIntoView({ behavior: "smooth" });
 }
 
 window.editProduct = id => {
-  openForm(products.find(p => String(p.id) === String(id)));
+  openForm(products.find(product => product.id === id));
 };
 
 window.deleteProduct = async id => {
   if (!confirm("Delete this product?")) return;
 
-  const result = await client.from("products").delete().eq("id", id);
+  const result = await client
+    .from("products")
+    .delete()
+    .eq("id", id);
 
   if (result.error) {
     notify(result.error.message);
@@ -196,95 +207,88 @@ window.deleteProduct = async id => {
   }
 };
 
-/* MULTIPLE IMAGE PREVIEW */
+/* MULTIPLE IMAGE SELECTION */
 
-function renderImagePreview() {
-  const wrap = $("imagePreview");
-
-  wrap.innerHTML = selectedImages.map((item, index) => `
-    <div class="image-preview-item">
-      <img src="${esc(item.url)}" alt="Product photo ${index + 1}">
-      <button
-        type="button"
-        aria-label="Remove photo"
-        onclick="removeProductImage(${index})"
-      >×</button>
-      <small>
-        ${index === 0 ? "COVER" : "PHOTO " + (index + 1)}
-        ${item.existing ? " · SAVED" : " · NEW"}
-      </small>
-    </div>
-  `).join("") || "<small>No photos selected yet.</small>";
-}
-
-window.removeProductImage = index => {
-  const item = selectedImages[index];
-
-  if (item?.previewUrl) {
-    URL.revokeObjectURL(item.previewUrl);
-  }
-
-  selectedImages.splice(index, 1);
-  renderImagePreview();
-};
-
-/*
-  Tambahkan foto tanpa menghapus foto yang sebelumnya dipilih.
-  Input dikosongkan setelah setiap pemilihan agar file yang sama
-  bisa dipilih kembali jika diperlukan.
-*/
-
-$("imageFiles").addEventListener("change", event => {
-  const files = Array.from(event.target.files);
+$("imageFiles").onchange = event => {
+  const files = Array.from(event.target.files || []);
 
   for (const file of files) {
-    if (!file.type.startsWith("image/")) {
-      notify("Please select image files only");
-      continue;
-    }
+    if (!file.type.startsWith("image/")) continue;
 
     if (file.size > 5 * 1024 * 1024) {
-      notify(file.name + ": maximum 5 MB per image");
+      notify(`${file.name} melebihi batas 5 MB`);
       continue;
     }
-
-    const previewUrl = URL.createObjectURL(file);
 
     selectedImages.push({
       file,
-      url: previewUrl,
-      previewUrl,
+      url: URL.createObjectURL(file),
       existing: false
     });
   }
 
+  // Reset input supaya pengguna bisa memilih foto lagi.
+  // Foto yang sudah dipilih tetap tersimpan di selectedImages.
   event.target.value = "";
-  renderImagePreview();
-});
 
-/* UPLOAD TO SUPABASE */
+  renderImagePreview();
+};
+
+function renderImagePreview() {
+  const container = $("imagePreview");
+  container.innerHTML = "";
+
+  selectedImages.forEach((image, index) => {
+    const item = document.createElement("div");
+    item.className = "image-preview-item";
+
+    const img = document.createElement("img");
+    img.src = image.url;
+    img.alt = `Product image ${index + 1}`;
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "image-remove";
+    remove.textContent = "×";
+    remove.title = "Remove image";
+
+    remove.onclick = () => {
+      if (!image.existing && image.url.startsWith("blob:")) {
+        URL.revokeObjectURL(image.url);
+      }
+
+      selectedImages.splice(index, 1);
+      renderImagePreview();
+    };
+
+    const label = document.createElement("small");
+    label.textContent = index === 0 ? "COVER IMAGE" : `IMAGE ${index + 1}`;
+
+    item.append(img, remove, label);
+    container.appendChild(item);
+  });
+}
+
+/* UPLOAD IMAGE TO SUPABASE */
 
 async function uploadImage(file) {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-  const path = `products/${crypto.randomUUID()}-${safeName}`;
+  const path = `${crypto.randomUUID()}-${safeName}`;
 
   const result = await client.storage
     .from("product-images")
-    .upload(path, file, {
-      upsert: false,
-      cacheControl: "31536000"
-    });
+    .upload(path, file, { upsert: false });
 
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
 
-  const publicResult = client.storage
+  return client.storage
     .from("product-images")
-    .getPublicUrl(path);
-
-  return publicResult.data.publicUrl;
+    .getPublicUrl(path).data.publicUrl;
 }
 
-/* SAVE PRODUCT */
+/* SAVE PRODUCT WITH ALL IMAGES */
 
 $("productForm").onsubmit = async event => {
   event.preventDefault();
@@ -292,80 +296,114 @@ $("productForm").onsubmit = async event => {
   const form = event.target;
   const data = new FormData(form);
   const id = data.get("id");
+  const saveButton = form.querySelector('button[type="submit"], button:not([type])');
 
-  const button = form.querySelector(".acid-btn");
-  const oldText = button.textContent;
-
-  button.disabled = true;
-  button.textContent = "SAVING...";
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.textContent = "SAVING...";
+  }
 
   try {
-    const urls = [];
+    const imageUrls = [];
 
-    for (const item of selectedImages) {
-      if (item.existing) {
-        urls.push(item.url);
-      } else if (item.file) {
-        const uploadedUrl = await uploadImage(item.file);
-        urls.push(uploadedUrl);
+    for (const image of selectedImages) {
+      if (image.existing) {
+        imageUrls.push(image.url);
+      } else if (image.file) {
+        const uploadedUrl = await uploadImage(image.file);
+        imageUrls.push(uploadedUrl);
       }
     }
 
     const record = {
-      name: data.get("name").trim(),
+      name: data.get("name"),
       category: data.get("category"),
       price: Number(data.get("price")),
       stock: Number(data.get("stock")),
-      sizes: data.get("sizes").split(",").map(x => x.trim()).filter(Boolean),
-      colors: data.get("colors").split(",").map(x => x.trim()).filter(Boolean),
+      sizes: (data.get("sizes") || "")
+        .split(",").map(x => x.trim()).filter(Boolean),
+      colors: (data.get("colors") || "")
+        .split(",").map(x => x.trim()).filter(Boolean),
       tag: data.get("tag"),
       code: data.get("code"),
       description: data.get("description"),
       is_active: form.elements.is_active.checked,
-      images: urls,
-      image_url: urls[0] || null
+
+      // Semua foto disimpan di kolom images.
+      images: imageUrls,
+
+      // Foto pertama menjadi foto utama.
+      image_url: imageUrls[0] || null
     };
 
     const result = id
       ? await client.from("products").update(record).eq("id", id)
       : await client.from("products").insert(record);
 
-    if (result.error) throw result.error;
+    if (result.error) {
+      throw result.error;
+    }
+
+    selectedImages.forEach(image => {
+      if (!image.existing && image.url.startsWith("blob:")) {
+        URL.revokeObjectURL(image.url);
+      }
+    });
+
+    selectedImages = [];
 
     notify("Product saved successfully");
 
     form.hidden = true;
     form.reset();
-    clearSelectedImages();
 
     await loadProducts();
 
   } catch (error) {
-    notify(error.message || "Could not save product");
+    console.error("Product save error:", error);
+    notify("Save failed: " + (error.message || "Unknown error"));
+
   } finally {
-    button.disabled = false;
-    button.textContent = oldText;
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = "SAVE PRODUCT";
+    }
   }
 };
 
 /* ORDERS */
 
 async function loadOrders() {
-  const result = await client.from("orders")
+  const result = await client
+    .from("orders")
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (result.error) return notify(result.error.message);
+  if (result.error) {
+    notify(result.error.message);
+    return;
+  }
 
   orders = result.data || [];
 
   $("statOrders").textContent = orders.length;
-  $("statPaid").textContent = orders.filter(o =>
-    o.payment_status === "settlement" ||
-    o.payment_status === "capture"
+
+  $("statPaid").textContent = orders.filter(order =>
+    order.payment_status === "settlement" ||
+    order.payment_status === "capture"
   ).length;
 
   renderOrders();
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
 }
 
 function renderOrders() {
@@ -373,41 +411,51 @@ function renderOrders() {
     <table>
       <thead>
         <tr>
-          <th>ORDER</th><th>CUSTOMER / DELIVERY</th><th>TOTAL</th>
-          <th>PAYMENT</th><th>FULFILLMENT</th><th>TRACKING NUMBER</th><th>DATE</th>
+          <th>ORDER</th>
+          <th>CUSTOMER / DELIVERY</th>
+          <th>TOTAL</th>
+          <th>PAYMENT</th>
+          <th>FULFILLMENT</th>
+          <th>TRACKING NUMBER</th>
+          <th>DATE</th>
         </tr>
       </thead>
       <tbody>
-        ${orders.map(o => `
+        ${orders.map(order => `
           <tr>
             <td>
-              <b>${esc(o.order_code)}</b><br>
-              <small>${esc((o.items || []).map(x => `${x.name} ×${x.quantity}`).join(", "))}</small>
+              <b>${esc(order.order_code)}</b><br>
+              <small>${esc((order.items || []).map(item =>
+                `${item.name} ×${item.quantity}`
+              ).join(", "))}</small>
             </td>
             <td>
-              ${esc(o.customer_name)}<br>
-              ${esc(o.email)}<br>
-              <small>${esc(o.phone)} · ${esc(o.city || "")}</small>
+              ${esc(order.customer_name)}<br>
+              ${esc(order.email)}<br>
+              <small>${esc(order.phone)} · ${esc(order.city || "")}</small>
             </td>
-            <td>Rp${Number(o.total).toLocaleString("id-ID")}</td>
+            <td>Rp${Number(order.total).toLocaleString("id-ID")}</td>
             <td>
-              ${esc(o.payment_status || "pending")}<br>
-              <small>${esc(o.payment_type || "")}</small>
+              ${esc(order.payment_status || "pending")}<br>
+              <small>${esc(order.payment_type || "")}</small>
             </td>
             <td>
-              <select onchange="updateFulfillment('${esc(o.id)}',this.value)">
-                <option value="new" ${o.fulfillment_status === "new" ? "selected" : ""}>new</option>
-                <option value="processing" ${o.fulfillment_status === "processing" ? "selected" : ""}>processing</option>
-                <option value="shipped" ${o.fulfillment_status === "shipped" ? "selected" : ""}>shipped</option>
-                <option value="completed" ${o.fulfillment_status === "completed" ? "selected" : ""}>completed</option>
-                <option value="cancelled" ${o.fulfillment_status === "cancelled" ? "selected" : ""}>cancelled</option>
+              <select onchange="updateFulfillment('${order.id}',this.value)">
+                <option value="new" ${order.fulfillment_status === "new" ? "selected" : ""}>new</option>
+                <option value="processing" ${order.fulfillment_status === "processing" ? "selected" : ""}>processing</option>
+                <option value="shipped" ${order.fulfillment_status === "shipped" ? "selected" : ""}>shipped</option>
+                <option value="completed" ${order.fulfillment_status === "completed" ? "selected" : ""}>completed</option>
+                <option value="cancelled" ${order.fulfillment_status === "cancelled" ? "selected" : ""}>cancelled</option>
               </select>
             </td>
             <td>
-              <input id="track-${esc(o.id)}" value="${esc(o.tracking_number || "")}" placeholder="Resi / tracking" style="min-width:135px">
-              <button type="button" onclick="saveTracking('${esc(o.id)}')">SAVE</button>
+              <input id="track-${order.id}"
+                value="${esc(order.tracking_number || "")}"
+                placeholder="Resi / tracking"
+                style="min-width:135px">
+              <button onclick="saveTracking('${order.id}')">SAVE</button>
             </td>
-            <td>${new Date(o.created_at).toLocaleDateString("id-ID")}</td>
+            <td>${new Date(order.created_at).toLocaleDateString("id-ID")}</td>
           </tr>
         `).join("")}
       </tbody>
@@ -416,7 +464,8 @@ function renderOrders() {
 }
 
 window.updateFulfillment = async (id, value) => {
-  const result = await client.from("orders")
+  const result = await client
+    .from("orders")
     .update({ fulfillment_status: value })
     .eq("id", id);
 
@@ -431,10 +480,14 @@ window.updateFulfillment = async (id, value) => {
 window.saveTracking = async id => {
   const value = $("track-" + id).value.trim();
 
-  const update = { tracking_number: value };
+  const update = {
+    tracking_number: value
+  };
+
   if (value) update.fulfillment_status = "shipped";
 
-  const result = await client.from("orders")
+  const result = await client
+    .from("orders")
     .update(update)
     .eq("id", id);
 
