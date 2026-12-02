@@ -1,11 +1,21 @@
 
 const C = window.TN_CONFIG;
-const client = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+
+if (!C || !window.supabase) {
+  alert("Supabase configuration is missing. Check config.js.");
+  throw new Error("Supabase configuration missing");
+}
+
+const client = window.supabase.createClient(
+  C.SUPABASE_URL,
+  C.SUPABASE_ANON_KEY
+);
 
 let session = null;
 let products = [];
 let orders = [];
 let selectedImages = [];
+let lightboxIndex = 0;
 
 const $ = id => document.getElementById(id);
 
@@ -13,32 +23,50 @@ const notify = message => {
   const toast = $("adminToast");
   toast.textContent = message;
   toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 3500);
+  clearTimeout(window.adminToastTimer);
+  window.adminToastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3500);
 };
 
-function getProductImages(product) {
-  let images = product?.images;
+const esc = value =>
+  String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
 
-  if (typeof images === "string") {
-    try {
-      images = JSON.parse(images);
-    } catch {
-      images = [];
-    }
+function productImages(product) {
+  const images = Array.isArray(product.images)
+    ? product.images.filter(Boolean)
+    : [];
+
+  if (!images.length && product.image_url) {
+    images.push(product.image_url);
   }
 
-  if (Array.isArray(images) && images.length) {
-    return images.filter(Boolean);
-  }
-
-  return product?.image_url ? [product.image_url] : [];
+  return [...new Set(images)];
 }
 
-function init() {
-  client.auth.getSession().then(result => {
-    session = result.data.session;
-    if (session) showDashboard();
+function revokeTemporaryImages() {
+  selectedImages.forEach(item => {
+    if (item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
   });
+}
+
+async function init() {
+  try {
+    const result = await client.auth.getSession();
+    session = result.data.session;
+
+    if (session) showDashboard();
+  } catch (error) {
+    notify(error.message);
+  }
 }
 
 function showDashboard() {
@@ -47,7 +75,7 @@ function showDashboard() {
   loadAll();
 }
 
-$("loginForm").onsubmit = async event => {
+$("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const form = Object.fromEntries(new FormData(event.target));
@@ -59,19 +87,23 @@ $("loginForm").onsubmit = async event => {
 
   if (result.error) {
     $("loginMessage").textContent = result.error.message;
-  } else {
-    session = result.data.session;
-    showDashboard();
+    return;
   }
-};
 
-$("logout").onclick = async () => {
+  session = result.data.session;
+  showDashboard();
+});
+
+$("logout").addEventListener("click", async () => {
   await client.auth.signOut();
   location.reload();
-};
+});
 
 async function loadAll() {
-  await Promise.all([loadProducts(), loadOrders()]);
+  await Promise.all([
+    loadProducts(),
+    loadOrders()
+  ]);
 }
 
 async function loadProducts() {
@@ -88,7 +120,8 @@ async function loadProducts() {
   products = result.data || [];
 
   $("statProducts").textContent = products.length;
-  $("statLow").textContent = products.filter(p => p.stock <= 5).length;
+  $("statLow").textContent =
+    products.filter(product => product.stock <= 5).length;
 
   renderProducts();
 }
@@ -108,27 +141,35 @@ function renderProducts() {
         </tr>
       </thead>
       <tbody>
-        ${products.map(p => {
-          const images = getProductImages(p);
+        ${products.map(product => {
+          const images = productImages(product);
+
           return `
             <tr>
               <td>
-                ${images.length
-                  ? `<img src="${images[0]}" alt="${p.name}">`
-                  : "—"}
+                ${
+                  images[0]
+                    ? `<button type="button" class="table-image-open"
+                         data-table-image="${esc(images[0])}">
+                         <img src="${esc(images[0])}" alt="">
+                       </button>`
+                    : "—"
+                }
                 ${images.length > 1
-                  ? `<small>+${images.length - 1} photos</small>`
+                  ? `<small> +${images.length - 1} photos</small>`
                   : ""}
               </td>
-              <td>${p.name}</td>
-              <td>${p.category}</td>
-              <td>${Number(p.price).toLocaleString("id-ID")}</td>
-              <td>${p.stock}</td>
-              <td>${p.is_active ? "VISIBLE" : "HIDDEN"}</td>
+              <td>${esc(product.name)}</td>
+              <td>${esc(product.category)}</td>
+              <td>${Number(product.price).toLocaleString("id-ID")}</td>
+              <td>${product.stock}</td>
+              <td>${product.is_active ? "VISIBLE" : "HIDDEN"}</td>
               <td>
                 <div class="table-actions">
-                  <button onclick="editProduct('${p.id}')">EDIT</button>
-                  <button class="danger" onclick="deleteProduct('${p.id}')">DELETE</button>
+                  <button type="button"
+                    onclick="editProduct('${esc(product.id)}')">EDIT</button>
+                  <button type="button" class="danger"
+                    onclick="deleteProduct('${esc(product.id)}')">DELETE</button>
                 </div>
               </td>
             </tr>
@@ -139,26 +180,37 @@ function renderProducts() {
   `;
 }
 
-$("newProduct").onclick = () => openForm();
+$("newProduct").addEventListener("click", () => openForm());
 
-$("cancelProduct").onclick = () => {
-  $("productForm").hidden = true;
-  $("productForm").reset();
-  selectedImages = [];
-  $("imagePreview").innerHTML = "";
-};
+$("cancelProduct").addEventListener("click", () => {
+  closeProductForm();
+});
 
-function openForm(product) {
+function closeProductForm() {
   const form = $("productForm");
 
-  form.hidden = false;
+  form.hidden = true;
   form.reset();
 
+  revokeTemporaryImages();
   selectedImages = [];
-  $("imageFiles").value = "";
-  $("imagePreview").innerHTML = "";
 
-  $("formTitle").textContent = product ? "EDIT PRODUCT" : "ADD PRODUCT";
+  $("imageFiles").value = "";
+  renderImagePreview();
+}
+
+function openForm(product = null) {
+  const form = $("productForm");
+
+  revokeTemporaryImages();
+  selectedImages = [];
+
+  form.reset();
+  $("imageFiles").value = "";
+
+  $("formTitle").textContent = product
+    ? "EDIT PRODUCT"
+    : "ADD PRODUCT";
 
   if (product) {
     for (const [key, value] of Object.entries(product)) {
@@ -169,26 +221,36 @@ function openForm(product) {
       if (key === "sizes" || key === "colors") {
         element.value = (value || []).join(", ");
       } else if (key === "is_active") {
-        element.checked = value;
+        element.checked = !!value;
       } else if (key !== "image_url" && key !== "images") {
         element.value = value ?? "";
       }
     }
 
-    selectedImages = getProductImages(product).map(url => ({
+    selectedImages = productImages(product).map(url => ({
       url,
       existing: true
     }));
+
   } else {
     form.elements.is_active.checked = true;
   }
 
+  form.hidden = false;
   renderImagePreview();
-  form.scrollIntoView({ behavior: "smooth" });
+
+  form.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 window.editProduct = id => {
-  openForm(products.find(product => product.id === id));
+  const product = products.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (product) openForm(product);
 };
 
 window.deleteProduct = async id => {
@@ -201,140 +263,355 @@ window.deleteProduct = async id => {
 
   if (result.error) {
     notify(result.error.message);
-  } else {
-    notify("Product deleted");
-    loadProducts();
+    return;
   }
+
+  notify("Product deleted");
+  await loadProducts();
 };
 
-/* MULTIPLE IMAGE SELECTION */
+/* =========================================
+   MULTIPLE IMAGE SELECTION
+========================================= */
 
-$("imageFiles").onchange = event => {
-  const files = Array.from(event.target.files || []);
+function addImages(files) {
+  const incoming = Array.from(files || []);
 
-  for (const file of files) {
-    if (!file.type.startsWith("image/")) continue;
+  if (!incoming.length) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      notify(`${file.name} melebihi batas 5 MB`);
+  let added = 0;
+
+  for (const file of incoming) {
+    if (!file.type.startsWith("image/")) {
+      notify(`${file.name}: file must be an image`);
       continue;
     }
 
+    if (file.size > 5 * 1024 * 1024) {
+      notify(`${file.name}: maximum 5 MB per image`);
+      continue;
+    }
+
+    const duplicate = selectedImages.some(item => {
+      if (!item.file) return false;
+
+      return (
+        item.file.name === file.name &&
+        item.file.size === file.size &&
+        item.file.lastModified === file.lastModified
+      );
+    });
+
+    if (duplicate) continue;
+
+    const previewUrl = URL.createObjectURL(file);
+
     selectedImages.push({
       file,
-      url: URL.createObjectURL(file),
+      url: previewUrl,
+      previewUrl,
       existing: false
     });
+
+    added++;
   }
 
-  // Reset input supaya pengguna bisa memilih foto lagi.
-  // Foto yang sudah dipilih tetap tersimpan di selectedImages.
-  event.target.value = "";
-
   renderImagePreview();
-};
 
-function renderImagePreview() {
-  const container = $("imagePreview");
-  container.innerHTML = "";
-
-  selectedImages.forEach((image, index) => {
-    const item = document.createElement("div");
-    item.className = "image-preview-item";
-
-    const img = document.createElement("img");
-    img.src = image.url;
-    img.alt = `Product image ${index + 1}`;
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "image-remove";
-    remove.textContent = "×";
-    remove.title = "Remove image";
-
-    remove.onclick = () => {
-      if (!image.existing && image.url.startsWith("blob:")) {
-        URL.revokeObjectURL(image.url);
-      }
-
-      selectedImages.splice(index, 1);
-      renderImagePreview();
-    };
-
-    const label = document.createElement("small");
-    label.textContent = index === 0 ? "COVER IMAGE" : `IMAGE ${index + 1}`;
-
-    item.append(img, remove, label);
-    container.appendChild(item);
-  });
+  if (added) {
+    notify(`${added} photo added · Total ${selectedImages.length} photos`);
+  }
 }
 
-/* UPLOAD IMAGE TO SUPABASE */
+$("chooseImages").addEventListener("click", () => {
+  $("imageFiles").click();
+});
+
+$("imageFiles").addEventListener("change", event => {
+  addImages(event.target.files);
+
+  // Reset so the same file can be selected again after removal.
+  event.target.value = "";
+});
+
+/* Drag and drop */
+
+const dropZone = $("imageDropZone");
+
+dropZone.addEventListener("click", () => {
+  $("imageFiles").click();
+});
+
+dropZone.addEventListener("dragover", event => {
+  event.preventDefault();
+  dropZone.classList.add("drag-active");
+});
+
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("drag-active");
+});
+
+dropZone.addEventListener("drop", event => {
+  event.preventDefault();
+  dropZone.classList.remove("drag-active");
+
+  addImages(event.dataTransfer.files);
+});
+
+/* =========================================
+   IMAGE PREVIEW
+========================================= */
+
+function renderImagePreview() {
+  const wrap = $("imagePreview");
+
+  if (!selectedImages.length) {
+    wrap.innerHTML = `
+      <p class="no-images">No photos selected yet.</p>
+    `;
+    return;
+  }
+
+  wrap.innerHTML = selectedImages.map((item, index) => `
+    <div class="image-preview-item">
+
+      <button
+        type="button"
+        class="image-preview-open"
+        data-preview-index="${index}"
+        aria-label="Open photo ${index + 1}"
+      >
+        <img src="${esc(item.url)}" alt="Product photo ${index + 1}">
+        <span class="preview-zoom">VIEW ↗</span>
+      </button>
+
+      <small>
+        ${index === 0 ? "COVER" : "PHOTO " + (index + 1)}
+        ${item.existing ? " · SAVED" : " · NEW"}
+      </small>
+
+      <button
+        type="button"
+        class="image-remove"
+        data-remove-index="${index}"
+        aria-label="Remove photo ${index + 1}"
+      >×</button>
+
+    </div>
+  `).join("");
+}
+
+$("imagePreview").addEventListener("click", event => {
+  const removeButton = event.target.closest("[data-remove-index]");
+
+  if (removeButton) {
+    removeProductImage(Number(removeButton.dataset.removeIndex));
+    return;
+  }
+
+  const previewButton = event.target.closest("[data-preview-index]");
+
+  if (previewButton) {
+    openAdminLightbox(Number(previewButton.dataset.previewIndex));
+  }
+});
+
+function removeProductImage(index) {
+  const item = selectedImages[index];
+
+  if (!item) return;
+
+  if (item.previewUrl) {
+    URL.revokeObjectURL(item.previewUrl);
+  }
+
+  selectedImages.splice(index, 1);
+
+  renderImagePreview();
+}
+
+function openAdminLightbox(index) {
+  if (!selectedImages.length) return;
+
+  lightboxIndex = Math.max(
+    0,
+    Math.min(index, selectedImages.length - 1)
+  );
+
+  renderAdminLightbox();
+
+  $("adminImageLightbox").classList.add("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "false");
+  document.body.classList.add("admin-lightbox-open");
+}
+
+function renderAdminLightbox() {
+  const item = selectedImages[lightboxIndex];
+
+  if (!item) return;
+
+  $("adminLightboxImage").src = item.url;
+
+  $("adminLightboxCount").textContent =
+    `${lightboxIndex + 1} / ${selectedImages.length}`;
+
+  const multiple = selectedImages.length > 1;
+
+  $("adminLightboxPrev").hidden = !multiple;
+  $("adminLightboxNext").hidden = !multiple;
+}
+
+function changeAdminLightbox(direction) {
+  if (!selectedImages.length) return;
+
+  lightboxIndex =
+    (lightboxIndex + direction + selectedImages.length) %
+    selectedImages.length;
+
+  renderAdminLightbox();
+}
+
+function closeAdminLightbox() {
+  $("adminImageLightbox").classList.remove("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "true");
+  $("adminLightboxImage").src = "";
+  document.body.classList.remove("admin-lightbox-open");
+}
+
+$("adminLightboxClose").addEventListener("click", closeAdminLightbox);
+$("adminLightboxPrev").addEventListener("click", () => changeAdminLightbox(-1));
+$("adminLightboxNext").addEventListener("click", () => changeAdminLightbox(1));
+
+$("adminImageLightbox").addEventListener("click", event => {
+  if (event.target === $("adminImageLightbox")) {
+    closeAdminLightbox();
+  }
+});
+
+$("productTable").addEventListener("click", event => {
+  const button = event.target.closest("[data-table-image]");
+
+  if (!button) return;
+
+  const url = button.dataset.tableImage;
+
+  $("adminLightboxImage").src = url;
+  $("adminLightboxCount").textContent = "PRODUCT COVER";
+  $("adminLightboxPrev").hidden = true;
+  $("adminLightboxNext").hidden = true;
+
+  $("adminImageLightbox").classList.add("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "false");
+  document.body.classList.add("admin-lightbox-open");
+});
+
+document.addEventListener("keydown", event => {
+  if (!$("adminImageLightbox").classList.contains("show")) return;
+
+  if (event.key === "Escape") closeAdminLightbox();
+  if (event.key === "ArrowRight") changeAdminLightbox(1);
+  if (event.key === "ArrowLeft") changeAdminLightbox(-1);
+});
+
+/* =========================================
+   SUPABASE STORAGE UPLOAD
+========================================= */
 
 async function uploadImage(file) {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-  const path = `${crypto.randomUUID()}-${safeName}`;
+
+  const path =
+    `products/${crypto.randomUUID()}-${safeName}`;
 
   const result = await client.storage
     .from("product-images")
-    .upload(path, file, { upsert: false });
+    .upload(path, file, {
+      upsert: false,
+      cacheControl: "31536000"
+    });
 
   if (result.error) {
     throw result.error;
   }
 
-  return client.storage
+  const publicResult = client.storage
     .from("product-images")
-    .getPublicUrl(path).data.publicUrl;
+    .getPublicUrl(path);
+
+  return publicResult.data.publicUrl;
 }
 
-/* SAVE PRODUCT WITH ALL IMAGES */
+/* =========================================
+   SAVE PRODUCT
+========================================= */
 
-$("productForm").onsubmit = async event => {
+$("productForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const form = event.target;
   const data = new FormData(form);
   const id = data.get("id");
-  const saveButton = form.querySelector('button[type="submit"], button:not([type])');
 
-  if (saveButton) {
-    saveButton.disabled = true;
-    saveButton.textContent = "SAVING...";
+  const button = form.querySelector('button[type="submit"]');
+  const oldText = button.textContent;
+
+  if (!selectedImages.length) {
+    const confirmed = confirm(
+      "This product has no photos. Save without a product image?"
+    );
+
+    if (!confirmed) return;
   }
+
+  button.disabled = true;
+  button.textContent = "UPLOADING PHOTOS...";
 
   try {
     const imageUrls = [];
 
-    for (const image of selectedImages) {
-      if (image.existing) {
-        imageUrls.push(image.url);
-      } else if (image.file) {
-        const uploadedUrl = await uploadImage(image.file);
-        imageUrls.push(uploadedUrl);
+    for (let index = 0; index < selectedImages.length; index++) {
+      const item = selectedImages[index];
+
+      if (item.existing) {
+        imageUrls.push(item.url);
+      } else if (item.file) {
+        button.textContent =
+          `UPLOADING ${index + 1}/${selectedImages.length}...`;
+
+        const url = await uploadImage(item.file);
+        imageUrls.push(url);
       }
     }
 
     const record = {
-      name: data.get("name"),
+      name: String(data.get("name") || "").trim(),
       category: data.get("category"),
       price: Number(data.get("price")),
       stock: Number(data.get("stock")),
-      sizes: (data.get("sizes") || "")
-        .split(",").map(x => x.trim()).filter(Boolean),
-      colors: (data.get("colors") || "")
-        .split(",").map(x => x.trim()).filter(Boolean),
+
+      sizes: String(data.get("sizes") || "")
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean),
+
+      colors: String(data.get("colors") || "")
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean),
+
       tag: data.get("tag"),
       code: data.get("code"),
       description: data.get("description"),
       is_active: form.elements.is_active.checked,
 
-      // Semua foto disimpan di kolom images.
+      // All product photos.
       images: imageUrls,
 
-      // Foto pertama menjadi foto utama.
+      // Backward compatibility with the existing store.
       image_url: imageUrls[0] || null
     };
+
+    button.textContent = "SAVING PRODUCT...";
 
     const result = id
       ? await client.from("products").update(record).eq("id", id)
@@ -344,34 +621,27 @@ $("productForm").onsubmit = async event => {
       throw result.error;
     }
 
-    selectedImages.forEach(image => {
-      if (!image.existing && image.url.startsWith("blob:")) {
-        URL.revokeObjectURL(image.url);
-      }
-    });
+    notify(
+      `Product saved successfully · ${imageUrls.length} photos`
+    );
 
-    selectedImages = [];
-
-    notify("Product saved successfully");
-
-    form.hidden = true;
-    form.reset();
+    closeProductForm();
 
     await loadProducts();
 
   } catch (error) {
     console.error("Product save error:", error);
-    notify("Save failed: " + (error.message || "Unknown error"));
+    notify(error.message || "Could not save product");
 
   } finally {
-    if (saveButton) {
-      saveButton.disabled = false;
-      saveButton.textContent = "SAVE PRODUCT";
-    }
+    button.disabled = false;
+    button.textContent = oldText;
   }
-};
+});
 
-/* ORDERS */
+/* =========================================
+   ORDERS
+========================================= */
 
 async function loadOrders() {
   const result = await client
@@ -394,16 +664,6 @@ async function loadOrders() {
   ).length;
 
   renderOrders();
-}
-
-function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[char]));
 }
 
 function renderOrders() {
@@ -429,18 +689,22 @@ function renderOrders() {
                 `${item.name} ×${item.quantity}`
               ).join(", "))}</small>
             </td>
+
             <td>
               ${esc(order.customer_name)}<br>
               ${esc(order.email)}<br>
               <small>${esc(order.phone)} · ${esc(order.city || "")}</small>
             </td>
+
             <td>Rp${Number(order.total).toLocaleString("id-ID")}</td>
+
             <td>
               ${esc(order.payment_status || "pending")}<br>
               <small>${esc(order.payment_type || "")}</small>
             </td>
+
             <td>
-              <select onchange="updateFulfillment('${order.id}',this.value)">
+              <select onchange="updateFulfillment('${esc(order.id)}',this.value)">
                 <option value="new" ${order.fulfillment_status === "new" ? "selected" : ""}>new</option>
                 <option value="processing" ${order.fulfillment_status === "processing" ? "selected" : ""}>processing</option>
                 <option value="shipped" ${order.fulfillment_status === "shipped" ? "selected" : ""}>shipped</option>
@@ -448,13 +712,17 @@ function renderOrders() {
                 <option value="cancelled" ${order.fulfillment_status === "cancelled" ? "selected" : ""}>cancelled</option>
               </select>
             </td>
+
             <td>
-              <input id="track-${order.id}"
+              <input
+                id="track-${esc(order.id)}"
                 value="${esc(order.tracking_number || "")}"
                 placeholder="Resi / tracking"
-                style="min-width:135px">
-              <button onclick="saveTracking('${order.id}')">SAVE</button>
+                style="min-width:135px"
+              >
+              <button type="button" onclick="saveTracking('${esc(order.id)}')">SAVE</button>
             </td>
+
             <td>${new Date(order.created_at).toLocaleDateString("id-ID")}</td>
           </tr>
         `).join("")}
@@ -499,17 +767,20 @@ window.saveTracking = async id => {
   }
 };
 
-$("refreshOrders").onclick = loadOrders;
+$("refreshOrders").addEventListener("click", loadOrders);
 
 document.querySelectorAll(".tab").forEach(button => {
-  button.onclick = () => {
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.classList.toggle("active", tab === button);
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(item => {
+      item.classList.toggle("active", item === button);
     });
 
-    $("productsTab").hidden = button.dataset.tab !== "productsTab";
-    $("ordersTab").hidden = button.dataset.tab !== "ordersTab";
-  };
+    $("productsTab").hidden =
+      button.dataset.tab !== "productsTab";
+
+    $("ordersTab").hidden =
+      button.dataset.tab !== "ordersTab";
+  });
 });
 
 init();
