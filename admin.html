@@ -3,7 +3,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tn.Imgne — Admin</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="admin.css">
@@ -24,7 +24,7 @@
     <form id="loginForm">
       <label>Email<input name="email" type="email" required></label>
       <label>Password<input name="password" type="password" required></label>
-      <button class="acid-btn full">SIGN IN ↗</button>
+      <button class="acid-btn full" type="submit">SIGN IN ↗</button>
     </form>
     <p id="loginMessage" class="admin-message"></p>
   </section>
@@ -36,7 +36,7 @@
         <p class="eyebrow">TN.IMGNE / CONTROL ROOM</p>
         <h1>ADMIN<br><em>DASHBOARD.</em></h1>
       </div>
-      <button id="logout" class="outline-btn">LOG OUT ↗</button>
+      <button id="logout" class="outline-btn" type="button">LOG OUT ↗</button>
     </div>
 
     <div class="stats">
@@ -47,14 +47,14 @@
     </div>
 
     <div class="admin-tabs">
-      <button class="tab active" data-tab="productsTab">PRODUCTS</button>
-      <button class="tab" data-tab="ordersTab">ORDERS & PAYMENTS</button>
+      <button class="tab active" data-tab="productsTab" type="button">PRODUCTS</button>
+      <button class="tab" data-tab="ordersTab" type="button">ORDERS & PAYMENTS</button>
     </div>
 
     <section id="productsTab" class="admin-panel">
       <div class="panel-title">
         <h2>PRODUCT INVENTORY</h2>
-        <button id="newProduct" class="acid-btn">+ ADD PRODUCT</button>
+        <button id="newProduct" class="acid-btn" type="button">+ ADD PRODUCT</button>
       </div>
 
       <div id="productTable" class="table-wrap"></div>
@@ -106,24 +106,34 @@
             <textarea name="description" rows="2"></textarea>
           </label>
 
-          <label class="wide image-upload-label">
-            Upload product images
+          <div class="wide image-upload-section">
+            <label>PRODUCT PHOTOS</label>
 
             <input
               id="imageFiles"
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept="image/*"
               multiple
             >
 
-            <small>
-              You can select multiple photos at once.
-              The first photo will be the product cover.
+            <button id="chooseImages" class="outline-btn" type="button">
+              + SELECT PHOTOS
+            </button>
+
+            <p class="upload-instruction">
+              You can select multiple photos at once, add more photos later,
+              or drag and drop images into this area.
               Maximum 5 MB per photo.
-            </small>
+              The first photo will be the product cover.
+            </p>
+
+            <div id="imageDropZone" class="image-drop-zone">
+              <span>DROP YOUR PHOTOS HERE</span>
+              <small>JPG · PNG · WEBP</small>
+            </div>
 
             <div id="imagePreview" class="image-preview"></div>
-          </label>
+          </div>
 
           <label class="check">
             <input type="checkbox" name="is_active" checked>
@@ -133,7 +143,7 @@
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="acid-btn">SAVE PRODUCT</button>
+          <button class="acid-btn" type="submit">SAVE PRODUCT</button>
           <button type="button" id="cancelProduct" class="outline-btn">CANCEL</button>
         </div>
       </form>
@@ -142,7 +152,7 @@
     <section id="ordersTab" class="admin-panel" hidden>
       <div class="panel-title">
         <h2>ORDERS & PAYMENTS</h2>
-        <button id="refreshOrders" class="outline-btn">REFRESH ↻</button>
+        <button id="refreshOrders" class="outline-btn" type="button">REFRESH ↻</button>
       </div>
       <div id="ordersTable" class="table-wrap"></div>
     </section>
@@ -151,6 +161,15 @@
 </main>
 
 <div id="adminToast" class="admin-toast"></div>
+
+<!-- IMAGE PREVIEW LIGHTBOX -->
+<div id="adminImageLightbox" class="admin-image-lightbox" aria-hidden="true">
+  <button type="button" id="adminLightboxClose" class="admin-lightbox-close">×</button>
+  <button type="button" id="adminLightboxPrev" class="admin-lightbox-arrow">‹</button>
+  <img id="adminLightboxImage" src="" alt="Product preview">
+  <button type="button" id="adminLightboxNext" class="admin-lightbox-arrow">›</button>
+  <div id="adminLightboxCount" class="admin-lightbox-count"></div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
