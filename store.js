@@ -7,12 +7,12 @@ const hasSupabase = Boolean(
 );
 
 const seed = [
-  {id:"demo1",name:"SIGNAL / 001 TEE",category:"Industrial Series",price:185000,description:"Heavyweight oversized tee / Black",tag:"NEW DROP",sizes:["S","M","L","XL"],colors:["Black"],stock:20,image_url:"",images:[],code:"SIGNAL"},
-  {id:"demo2",name:"NOISE THEORY TEE",category:"Chaos Department",price:195000,description:"Graphic backprint / Washed black",tag:"LIMITED",sizes:["S","M","L","XL"],colors:["Washed Black"],stock:12,image_url:"",images:[],code:"NOISE"},
-  {id:"demo3",name:"UNDERGROUND TEE",category:"Underground Society",price:185000,description:"Independent uniform / Black",tag:"CORE ITEM",sizes:["S","M","L","XL"],colors:["Black"],stock:15,image_url:"",images:[],code:"UGND"},
-  {id:"demo4",name:"UTILITY DIVISION CAP",category:"Industrial Series",price:125000,description:"Structured cap / Adjustable",tag:"",sizes:["One Size"],colors:["Black"],stock:8,image_url:"",images:[],code:"UTILITY"},
+  {id:"demo1",name:"SIGNAL / 001 TEE",category:"System Failure",price:185000,description:"Heavyweight oversized tee / Black",tag:"NEW DROP",sizes:["S","M","L","XL"],colors:["Black"],stock:20,image_url:"",images:[],code:"SIGNAL"},
+  {id:"demo2",name:"NOISE THEORY TEE",category:"Earth in Distress",price:195000,description:"Graphic backprint / Washed black",tag:"LIMITED",sizes:["S","M","L","XL"],colors:["Washed Black"],stock:12,image_url:"",images:[],code:"NOISE"},
+  {id:"demo3",name:"UNDERGROUND TEE",category:"Human Condition",price:185000,description:"Independent uniform / Black",tag:"CORE ITEM",sizes:["S","M","L","XL"],colors:["Black"],stock:15,image_url:"",images:[],code:"UGND"},
+  {id:"demo4",name:"UTILITY DIVISION CAP",category:"System Failure",price:125000,description:"Structured cap / Adjustable",tag:"",sizes:["One Size"],colors:["Black"],stock:8,image_url:"",images:[],code:"UTILITY"},
   {id:"demo5",name:"DAILY STATIC TEE",category:"Daily Uniform",price:165000,description:"Minimal front mark / Charcoal",tag:"",sizes:["S","M","L","XL"],colors:["Charcoal"],stock:25,image_url:"",images:[],code:"STATIC"},
-  {id:"demo6",name:"CHAOS DEPT. HOODIE",category:"Chaos Department",price:325000,description:"Heavy fleece / Relaxed fit",tag:"COMING SOON",sizes:["M","L","XL"],colors:["Black"],stock:0,image_url:"",images:[],code:"CHAOS"}
+  {id:"demo6",name:"CHAOS DEPT. HOODIE",category:"Human Condition",price:325000,description:"Heavy fleece / Relaxed fit",tag:"COMING SOON",sizes:["M","L","XL"],colors:["Black"],stock:0,image_url:"",images:[],code:"CHAOS"}
 ];
 
 let inventory = seed;

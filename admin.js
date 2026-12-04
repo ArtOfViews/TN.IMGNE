@@ -222,6 +222,11 @@ function openForm(product = null) {
         element.value = (value || []).join(", ");
       } else if (key === "is_active") {
         element.checked = !!value;
+      } else if (key === "category" && value) {
+        if (![...element.options].some(opt => opt.value === value)) {
+          element.add(new Option(value, value));
+        }
+        element.value = value;
       } else if (key !== "image_url" && key !== "images") {
         element.value = value ?? "";
       }
