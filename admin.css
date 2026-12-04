@@ -31,7 +31,7 @@ body.admin-body {
 
 .admin-wrap h1 em {
   font-style: normal;
-  color: var(--acid);
+  color: #e05344;
 }
 
 .admin-panel {
@@ -106,7 +106,7 @@ body.admin-body {
 .stats b {
   display: block;
   font: 900 42px var(--display);
-  color: var(--acid);
+  color: #e05344;
   margin-top: 8px;
 }
 
@@ -126,9 +126,31 @@ body.admin-body {
   cursor: pointer;
 }
 
+.acid-btn {
+  background: var(--acid);
+  border: 1px solid var(--acid);
+  color: #ffffff;
+  padding: 12px 18px;
+  font: 10px var(--mono);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.acid-btn:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+.acid-btn.full {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .tab.active {
   background: var(--acid);
-  color: #111;
+  color: #ffffff;
   border-color: var(--acid);
 }
 
@@ -260,7 +282,7 @@ td img {
 }
 
 .image-drop-zone span {
-  color: var(--acid);
+  color: #f5f4ed;
   font: 11px var(--mono);
 }
 
@@ -433,7 +455,8 @@ td img {
   left: 50%;
   transform: translateX(-50%);
   background: var(--acid);
-  color: #111;
+  color: #ffffff;
+  border: 1px solid #b64336;
   padding: 12px 20px;
   display: none;
   z-index: 100000;
