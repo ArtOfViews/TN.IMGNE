@@ -529,7 +529,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   try {
     const { data: { session } } = await sb.auth.getSession();
 
-    const response = await fetch("/.netlify/functions/create-payment", {
+    const response = await fetch("/api/create-payment", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

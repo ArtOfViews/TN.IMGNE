@@ -1,5 +1,11 @@
 
 const C = window.TN_CONFIG;
+
+if (!C || !window.supabase) {
+  alert("Supabase configuration is missing. Check config.js.");
+  throw new Error("Supabase configuration missing");
+}
+
 const client = window.supabase.createClient(
   C.SUPABASE_URL,
   C.SUPABASE_ANON_KEY
@@ -7,16 +13,20 @@ const client = window.supabase.createClient(
 
 let session = null;
 let products = [];
+let orders = [];
 let selectedImages = [];
+let lightboxIndex = 0;
 
 const $ = id => document.getElementById(id);
 
 const notify = message => {
   const toast = $("adminToast");
-  if (!toast) return;
   toast.textContent = message;
   toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 3000);
+  clearTimeout(window.adminToastTimer);
+  window.adminToastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3500);
 };
 
 const esc = value =>
@@ -28,7 +38,7 @@ const esc = value =>
     "'": "&#39;"
   }[char]));
 
-const productImages = product => {
+function productImages(product) {
   const images = Array.isArray(product.images)
     ? product.images.filter(Boolean)
     : [];
@@ -38,23 +48,25 @@ const productImages = product => {
   }
 
   return [...new Set(images)];
-};
+}
 
-// =============================
-// LOGIN
-// =============================
+function revokeTemporaryImages() {
+  selectedImages.forEach(item => {
+    if (item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+  });
+}
 
 async function init() {
-  const result = await client.auth.getSession();
+  try {
+    const result = await client.auth.getSession();
+    session = result.data.session;
 
-  if (result.error) {
-    console.error(result.error);
-    return;
+    if (session) showDashboard();
+  } catch (error) {
+    notify(error.message);
   }
-
-  session = result.data.session;
-
-  if (session) showDashboard();
 }
 
 function showDashboard() {
@@ -63,12 +75,10 @@ function showDashboard() {
   loadAll();
 }
 
-$("loginForm").onsubmit = async event => {
+$("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const form = Object.fromEntries(
-    new FormData(event.target)
-  );
+  const form = Object.fromEntries(new FormData(event.target));
 
   const result = await client.auth.signInWithPassword({
     email: form.email,
@@ -82,26 +92,18 @@ $("loginForm").onsubmit = async event => {
 
   session = result.data.session;
   showDashboard();
-};
+});
 
-$("logout").onclick = async () => {
+$("logout").addEventListener("click", async () => {
   await client.auth.signOut();
   location.reload();
-};
-
-// =============================
-// DASHBOARD
-// =============================
+});
 
 async function loadAll() {
-  // Hanya memuat produk.
-  // Tidak ada permintaan ke tabel orders.
-  $("statOrders").textContent = "—";
-  $("statPaid").textContent = "—";
-
-  await loadProducts();
-
-  renderOrdersUnavailable();
+  await Promise.all([
+    loadProducts(),
+    loadOrders()
+  ]);
 }
 
 async function loadProducts() {
@@ -111,25 +113,18 @@ async function loadProducts() {
     .order("created_at", { ascending: false });
 
   if (result.error) {
-    notify("Product loading error: " + result.error.message);
-    console.error(result.error);
+    notify(result.error.message);
     return;
   }
 
   products = result.data || [];
 
   $("statProducts").textContent = products.length;
-
-  $("statLow").textContent = products.filter(
-    product => Number(product.stock) <= 5
-  ).length;
+  $("statLow").textContent =
+    products.filter(product => product.stock <= 5).length;
 
   renderProducts();
 }
-
-// =============================
-// PRODUCT TABLE
-// =============================
 
 function renderProducts() {
   $("productTable").innerHTML = `
@@ -145,7 +140,6 @@ function renderProducts() {
           <th>ACTIONS</th>
         </tr>
       </thead>
-
       <tbody>
         ${products.map(product => {
           const images = productImages(product);
@@ -153,34 +147,29 @@ function renderProducts() {
           return `
             <tr>
               <td>
-                ${images[0]
-                  ? `<img src="${esc(images[0])}" alt="">`
-                  : "—"
+                ${
+                  images[0]
+                    ? `<button type="button" class="table-image-open"
+                         data-table-image="${esc(images[0])}">
+                         <img src="${esc(images[0])}" alt="">
+                       </button>`
+                    : "—"
                 }
                 ${images.length > 1
                   ? `<small> +${images.length - 1} photos</small>`
-                  : ""
-                }
+                  : ""}
               </td>
-
               <td>${esc(product.name)}</td>
               <td>${esc(product.category)}</td>
               <td>${Number(product.price).toLocaleString("id-ID")}</td>
-              <td>${Number(product.stock)}</td>
+              <td>${product.stock}</td>
               <td>${product.is_active ? "VISIBLE" : "HIDDEN"}</td>
-
               <td>
                 <div class="table-actions">
-                  <button
-                    type="button"
-                    onclick="editProduct('${esc(product.id)}')"
-                  >EDIT</button>
-
-                  <button
-                    type="button"
-                    class="danger"
-                    onclick="deleteProduct('${esc(product.id)}')"
-                  >DELETE</button>
+                  <button type="button"
+                    onclick="editProduct('${esc(product.id)}')">EDIT</button>
+                  <button type="button" class="danger"
+                    onclick="deleteProduct('${esc(product.id)}')">DELETE</button>
                 </div>
               </td>
             </tr>
@@ -191,57 +180,63 @@ function renderProducts() {
   `;
 }
 
-// =============================
-// PRODUCT FORM
-// =============================
+$("newProduct").addEventListener("click", () => openForm());
 
-$("newProduct").onclick = () => openForm();
+$("cancelProduct").addEventListener("click", () => {
+  closeProductForm();
+});
 
-$("cancelProduct").onclick = () => {
+function closeProductForm() {
   const form = $("productForm");
 
   form.hidden = true;
   form.reset();
 
-  clearSelectedImages();
-  renderImagePreview();
-};
+  revokeTemporaryImages();
+  selectedImages = [];
 
-function openForm(product) {
+  $("imageFiles").value = "";
+  renderImagePreview();
+}
+
+function openForm(product = null) {
   const form = $("productForm");
 
-  form.hidden = false;
+  revokeTemporaryImages();
+  selectedImages = [];
+
   form.reset();
+  $("imageFiles").value = "";
 
   $("formTitle").textContent = product
     ? "EDIT PRODUCT"
     : "ADD PRODUCT";
 
-  clearSelectedImages();
-
   if (product) {
+    for (const [key, value] of Object.entries(product)) {
+      const element = form.elements[key];
+
+      if (!element) continue;
+
+      if (key === "sizes" || key === "colors") {
+        element.value = (value || []).join(", ");
+      } else if (key === "is_active") {
+        element.checked = !!value;
+      } else if (key !== "image_url" && key !== "images") {
+        element.value = value ?? "";
+      }
+    }
+
     selectedImages = productImages(product).map(url => ({
       url,
       existing: true
     }));
 
-    for (const [key, value] of Object.entries(product)) {
-      const field = form.elements[key];
-
-      if (!field) continue;
-
-      if (key === "sizes" || key === "colors") {
-        field.value = (value || []).join(", ");
-      } else if (key === "is_active") {
-        field.checked = !!value;
-      } else if (key !== "image_url" && key !== "images") {
-        field.value = value ?? "";
-      }
-    }
   } else {
     form.elements.is_active.checked = true;
   }
 
+  form.hidden = false;
   renderImagePreview();
 
   form.scrollIntoView({
@@ -275,38 +270,37 @@ window.deleteProduct = async id => {
   await loadProducts();
 };
 
-// =============================
-// MULTIPLE IMAGE UPLOAD
-// =============================
+/* =========================================
+   MULTIPLE IMAGE SELECTION
+========================================= */
 
-function clearSelectedImages() {
-  selectedImages.forEach(item => {
-    if (item.previewUrl) {
-      URL.revokeObjectURL(item.previewUrl);
-    }
-  });
+function addImages(files) {
+  const incoming = Array.from(files || []);
 
-  selectedImages = [];
-}
+  if (!incoming.length) return;
 
-function addSelectedImages(files) {
-  for (const file of Array.from(files || [])) {
+  let added = 0;
+
+  for (const file of incoming) {
     if (!file.type.startsWith("image/")) {
-      notify("Please select image files only");
+      notify(`${file.name}: file must be an image`);
       continue;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      notify(file.name + ": maximum 5 MB per image");
+      notify(`${file.name}: maximum 5 MB per image`);
       continue;
     }
 
-    const duplicate = selectedImages.some(item =>
-      item.file &&
-      item.file.name === file.name &&
-      item.file.size === file.size &&
-      item.file.lastModified === file.lastModified
-    );
+    const duplicate = selectedImages.some(item => {
+      if (!item.file) return false;
+
+      return (
+        item.file.name === file.name &&
+        item.file.size === file.size &&
+        item.file.lastModified === file.lastModified
+      );
+    });
 
     if (duplicate) continue;
 
@@ -318,272 +312,467 @@ function addSelectedImages(files) {
       previewUrl,
       existing: false
     });
+
+    added++;
   }
 
   renderImagePreview();
+
+  if (added) {
+    notify(`${added} photo added · Total ${selectedImages.length} photos`);
+  }
 }
+
+$("chooseImages").addEventListener("click", () => {
+  $("imageFiles").click();
+});
+
+$("imageFiles").addEventListener("change", event => {
+  addImages(event.target.files);
+
+  // Reset so the same file can be selected again after removal.
+  event.target.value = "";
+});
+
+/* Drag and drop */
+
+const dropZone = $("imageDropZone");
+
+dropZone.addEventListener("click", () => {
+  $("imageFiles").click();
+});
+
+dropZone.addEventListener("dragover", event => {
+  event.preventDefault();
+  dropZone.classList.add("drag-active");
+});
+
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("drag-active");
+});
+
+dropZone.addEventListener("drop", event => {
+  event.preventDefault();
+  dropZone.classList.remove("drag-active");
+
+  addImages(event.dataTransfer.files);
+});
+
+/* =========================================
+   IMAGE PREVIEW
+========================================= */
 
 function renderImagePreview() {
   const wrap = $("imagePreview");
-  if (!wrap) return;
+
+  if (!selectedImages.length) {
+    wrap.innerHTML = `
+      <p class="no-images">No photos selected yet.</p>
+    `;
+    return;
+  }
 
   wrap.innerHTML = selectedImages.map((item, index) => `
     <div class="image-preview-item">
-      <img
-        src="${esc(item.url)}"
-        alt="Product photo ${index + 1}"
-        onclick="openAdminImage(${index})"
-        style="cursor:zoom-in"
-      >
 
       <button
         type="button"
-        aria-label="Remove photo"
-        onclick="removeProductImage(${index})"
-      >×</button>
+        class="image-preview-open"
+        data-preview-index="${index}"
+        aria-label="Open photo ${index + 1}"
+      >
+        <img src="${esc(item.url)}" alt="Product photo ${index + 1}">
+        <span class="preview-zoom">VIEW ↗</span>
+      </button>
 
       <small>
         ${index === 0 ? "COVER" : "PHOTO " + (index + 1)}
         ${item.existing ? " · SAVED" : " · NEW"}
       </small>
+
+      <button
+        type="button"
+        class="image-remove"
+        data-remove-index="${index}"
+        aria-label="Remove photo ${index + 1}"
+      >×</button>
+
     </div>
-  `).join("") || "<small>No photos selected yet.</small>";
+  `).join("");
 }
 
-window.removeProductImage = index => {
+$("imagePreview").addEventListener("click", event => {
+  const removeButton = event.target.closest("[data-remove-index]");
+
+  if (removeButton) {
+    removeProductImage(Number(removeButton.dataset.removeIndex));
+    return;
+  }
+
+  const previewButton = event.target.closest("[data-preview-index]");
+
+  if (previewButton) {
+    openAdminLightbox(Number(previewButton.dataset.previewIndex));
+  }
+});
+
+function removeProductImage(index) {
   const item = selectedImages[index];
 
-  if (item?.previewUrl) {
+  if (!item) return;
+
+  if (item.previewUrl) {
     URL.revokeObjectURL(item.previewUrl);
   }
 
   selectedImages.splice(index, 1);
+
   renderImagePreview();
-};
-
-window.openAdminImage = index => {
-  const item = selectedImages[index];
-  if (!item) return;
-
-  let lightbox = $("adminImageLightbox");
-
-  if (!lightbox) {
-    lightbox = document.createElement("div");
-    lightbox.id = "adminImageLightbox";
-
-    lightbox.style.cssText = `
-      position:fixed;
-      inset:0;
-      z-index:99999;
-      background:rgba(0,0,0,.94);
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:30px;
-    `;
-
-    lightbox.innerHTML = `
-      <button
-        type="button"
-        id="adminImageClose"
-        style="position:absolute;top:20px;right:25px;font-size:38px;color:white;background:none;border:0;cursor:pointer"
-      >×</button>
-
-      <button
-        type="button"
-        id="adminImagePrev"
-        style="position:absolute;left:20px;font-size:42px;color:white;background:none;border:0;cursor:pointer"
-      >‹</button>
-
-      <img
-        id="adminImageFull"
-        style="max-width:90%;max-height:85vh;object-fit:contain"
-      >
-
-      <button
-        type="button"
-        id="adminImageNext"
-        style="position:absolute;right:20px;font-size:42px;color:white;background:none;border:0;cursor:pointer"
-      >›</button>
-    `;
-
-    document.body.appendChild(lightbox);
-
-    $("adminImageClose").onclick = () => {
-      lightbox.style.display = "none";
-    };
-
-    $("adminImagePrev").onclick = () => {
-      window.openAdminImage(
-        (window.adminImageIndex - 1 + selectedImages.length) %
-        selectedImages.length
-      );
-    };
-
-    $("adminImageNext").onclick = () => {
-      window.openAdminImage(
-        (window.adminImageIndex + 1) % selectedImages.length
-      );
-    };
-
-    lightbox.onclick = event => {
-      if (event.target === lightbox) {
-        lightbox.style.display = "none";
-      }
-    };
-  }
-
-  window.adminImageIndex = index;
-  $("adminImageFull").src = item.url;
-  lightbox.style.display = "flex";
 }
 
-const imageInput = $("imageFiles");
+function openAdminLightbox(index) {
+  if (!selectedImages.length) return;
 
-imageInput.addEventListener("change", event => {
-  addSelectedImages(event.target.files);
-
-  // Reset agar file yang sama dapat dipilih kembali.
-  event.target.value = "";
-});
-
-// =============================
-// SUPABASE STORAGE
-// =============================
-
-async function uploadImage(file) {
-  const safeName = file.name.replace(
-    /[^a-zA-Z0-9._-]/g,
-    "-"
+  lightboxIndex = Math.max(
+    0,
+    Math.min(index, selectedImages.length - 1)
   );
 
-  const path = `products/${crypto.randomUUID()}-${safeName}`;
+  renderAdminLightbox();
 
-  const upload = await client.storage
+  $("adminImageLightbox").classList.add("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "false");
+  document.body.classList.add("admin-lightbox-open");
+}
+
+function renderAdminLightbox() {
+  const item = selectedImages[lightboxIndex];
+
+  if (!item) return;
+
+  $("adminLightboxImage").src = item.url;
+
+  $("adminLightboxCount").textContent =
+    `${lightboxIndex + 1} / ${selectedImages.length}`;
+
+  const multiple = selectedImages.length > 1;
+
+  $("adminLightboxPrev").hidden = !multiple;
+  $("adminLightboxNext").hidden = !multiple;
+}
+
+function changeAdminLightbox(direction) {
+  if (!selectedImages.length) return;
+
+  lightboxIndex =
+    (lightboxIndex + direction + selectedImages.length) %
+    selectedImages.length;
+
+  renderAdminLightbox();
+}
+
+function closeAdminLightbox() {
+  $("adminImageLightbox").classList.remove("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "true");
+  $("adminLightboxImage").src = "";
+  document.body.classList.remove("admin-lightbox-open");
+}
+
+$("adminLightboxClose").addEventListener("click", closeAdminLightbox);
+$("adminLightboxPrev").addEventListener("click", () => changeAdminLightbox(-1));
+$("adminLightboxNext").addEventListener("click", () => changeAdminLightbox(1));
+
+$("adminImageLightbox").addEventListener("click", event => {
+  if (event.target === $("adminImageLightbox")) {
+    closeAdminLightbox();
+  }
+});
+
+$("productTable").addEventListener("click", event => {
+  const button = event.target.closest("[data-table-image]");
+
+  if (!button) return;
+
+  const url = button.dataset.tableImage;
+
+  $("adminLightboxImage").src = url;
+  $("adminLightboxCount").textContent = "PRODUCT COVER";
+  $("adminLightboxPrev").hidden = true;
+  $("adminLightboxNext").hidden = true;
+
+  $("adminImageLightbox").classList.add("show");
+  $("adminImageLightbox").setAttribute("aria-hidden", "false");
+  document.body.classList.add("admin-lightbox-open");
+});
+
+document.addEventListener("keydown", event => {
+  if (!$("adminImageLightbox").classList.contains("show")) return;
+
+  if (event.key === "Escape") closeAdminLightbox();
+  if (event.key === "ArrowRight") changeAdminLightbox(1);
+  if (event.key === "ArrowLeft") changeAdminLightbox(-1);
+});
+
+/* =========================================
+   SUPABASE STORAGE UPLOAD
+========================================= */
+
+async function uploadImage(file) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+
+  const path =
+    `products/${crypto.randomUUID()}-${safeName}`;
+
+  const result = await client.storage
     .from("product-images")
     .upload(path, file, {
       upsert: false,
       cacheControl: "31536000"
     });
 
-  if (upload.error) throw upload.error;
+  if (result.error) {
+    throw result.error;
+  }
 
-  const publicUrl = client.storage
+  const publicResult = client.storage
     .from("product-images")
     .getPublicUrl(path);
 
-  return publicUrl.data.publicUrl;
+  return publicResult.data.publicUrl;
 }
 
-// =============================
-// SAVE PRODUCT
-// =============================
+/* =========================================
+   SAVE PRODUCT
+========================================= */
 
-$("productForm").onsubmit = async event => {
+$("productForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const form = event.target;
   const data = new FormData(form);
   const id = data.get("id");
 
-  const button =
-    form.querySelector('button[type="submit"]') ||
-    form.querySelector(".acid-btn");
-
+  const button = form.querySelector('button[type="submit"]');
   const oldText = button.textContent;
 
+  if (!selectedImages.length) {
+    const confirmed = confirm(
+      "This product has no photos. Save without a product image?"
+    );
+
+    if (!confirmed) return;
+  }
+
   button.disabled = true;
-  button.textContent = "SAVING...";
+  button.textContent = "UPLOADING PHOTOS...";
 
   try {
     const imageUrls = [];
 
-    for (const item of selectedImages) {
+    for (let index = 0; index < selectedImages.length; index++) {
+      const item = selectedImages[index];
+
       if (item.existing) {
         imageUrls.push(item.url);
       } else if (item.file) {
+        button.textContent =
+          `UPLOADING ${index + 1}/${selectedImages.length}...`;
+
         const url = await uploadImage(item.file);
         imageUrls.push(url);
       }
     }
 
     const record = {
-      name: data.get("name").trim(),
+      name: String(data.get("name") || "").trim(),
       category: data.get("category"),
       price: Number(data.get("price")),
       stock: Number(data.get("stock")),
-      sizes: data.get("sizes")
+
+      sizes: String(data.get("sizes") || "")
         .split(",")
         .map(value => value.trim())
         .filter(Boolean),
-      colors: data.get("colors")
+
+      colors: String(data.get("colors") || "")
         .split(",")
         .map(value => value.trim())
         .filter(Boolean),
+
       tag: data.get("tag"),
       code: data.get("code"),
       description: data.get("description"),
       is_active: form.elements.is_active.checked,
+
+      // All product photos.
       images: imageUrls,
+
+      // Backward compatibility with the existing store.
       image_url: imageUrls[0] || null
     };
+
+    button.textContent = "SAVING PRODUCT...";
 
     const result = id
       ? await client.from("products").update(record).eq("id", id)
       : await client.from("products").insert(record);
 
-    if (result.error) throw result.error;
+    if (result.error) {
+      throw result.error;
+    }
 
-    notify("Product saved successfully");
+    notify(
+      `Product saved successfully · ${imageUrls.length} photos`
+    );
 
-    form.hidden = true;
-    form.reset();
+    closeProductForm();
 
-    clearSelectedImages();
     await loadProducts();
 
   } catch (error) {
-    console.error(error);
+    console.error("Product save error:", error);
     notify(error.message || "Could not save product");
 
   } finally {
     button.disabled = false;
     button.textContent = oldText;
   }
-};
+});
 
-// =============================
-// ORDERS TEMPORARILY DISABLED
-// =============================
+/* =========================================
+   ORDERS
+========================================= */
 
-function renderOrdersUnavailable() {
-  const table = $("ordersTable");
+async function loadOrders() {
+  const result = await client
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-  if (table) {
-    table.innerHTML = `
-      <div style="padding:25px;text-align:center">
-        <h3>ORDERS NOT CONFIGURED</h3>
-        <p>
-          The orders database table has not been configured yet.
-          Product management and image uploads are available.
-        </p>
-      </div>
-    `;
+  if (result.error) {
+    notify(result.error.message);
+    return;
   }
+
+  orders = result.data || [];
+
+  $("statOrders").textContent = orders.length;
+
+  $("statPaid").textContent = orders.filter(order =>
+    order.payment_status === "settlement" ||
+    order.payment_status === "capture"
+  ).length;
+
+  renderOrders();
 }
 
-$("refreshOrders").onclick = () => {
-  renderOrdersUnavailable();
+function renderOrders() {
+  $("ordersTable").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>ORDER</th>
+          <th>CUSTOMER / DELIVERY</th>
+          <th>TOTAL</th>
+          <th>PAYMENT</th>
+          <th>FULFILLMENT</th>
+          <th>TRACKING NUMBER</th>
+          <th>DATE</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${orders.map(order => `
+          <tr>
+            <td>
+              <b>${esc(order.order_code)}</b><br>
+              <small>${esc((order.items || []).map(item =>
+                `${item.name} ×${item.quantity}`
+              ).join(", "))}</small>
+            </td>
+
+            <td>
+              ${esc(order.customer_name)}<br>
+              ${esc(order.email)}<br>
+              <small>${esc(order.phone)} · ${esc(order.city || "")}</small>
+            </td>
+
+            <td>Rp${Number(order.total).toLocaleString("id-ID")}</td>
+
+            <td>
+              ${esc(order.payment_status || "pending")}<br>
+              <small>${esc(order.payment_type || "")}</small>
+            </td>
+
+            <td>
+              <select onchange="updateFulfillment('${esc(order.id)}',this.value)">
+                <option value="new" ${order.fulfillment_status === "new" ? "selected" : ""}>new</option>
+                <option value="processing" ${order.fulfillment_status === "processing" ? "selected" : ""}>processing</option>
+                <option value="shipped" ${order.fulfillment_status === "shipped" ? "selected" : ""}>shipped</option>
+                <option value="completed" ${order.fulfillment_status === "completed" ? "selected" : ""}>completed</option>
+                <option value="cancelled" ${order.fulfillment_status === "cancelled" ? "selected" : ""}>cancelled</option>
+              </select>
+            </td>
+
+            <td>
+              <input
+                id="track-${esc(order.id)}"
+                value="${esc(order.tracking_number || "")}"
+                placeholder="Resi / tracking"
+                style="min-width:135px"
+              >
+              <button type="button" onclick="saveTracking('${esc(order.id)}')">SAVE</button>
+            </td>
+
+            <td>${new Date(order.created_at).toLocaleDateString("id-ID")}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+window.updateFulfillment = async (id, value) => {
+  const result = await client
+    .from("orders")
+    .update({ fulfillment_status: value })
+    .eq("id", id);
+
+  if (result.error) {
+    notify(result.error.message);
+  } else {
+    notify("Order status updated");
+    loadOrders();
+  }
 };
 
-// =============================
-// TAB NAVIGATION
-// =============================
+window.saveTracking = async id => {
+  const value = $("track-" + id).value.trim();
+
+  const update = {
+    tracking_number: value
+  };
+
+  if (value) update.fulfillment_status = "shipped";
+
+  const result = await client
+    .from("orders")
+    .update(update)
+    .eq("id", id);
+
+  if (result.error) {
+    notify(result.error.message);
+  } else {
+    notify("Tracking number saved");
+    loadOrders();
+  }
+};
+
+$("refreshOrders").addEventListener("click", loadOrders);
 
 document.querySelectorAll(".tab").forEach(button => {
-  button.onclick = () => {
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.classList.toggle("active", tab === button);
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(item => {
+      item.classList.toggle("active", item === button);
     });
 
     $("productsTab").hidden =
@@ -591,7 +780,7 @@ document.querySelectorAll(".tab").forEach(button => {
 
     $("ordersTab").hidden =
       button.dataset.tab !== "ordersTab";
-  };
+  });
 });
 
 init();

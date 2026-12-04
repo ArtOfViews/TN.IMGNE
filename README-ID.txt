@@ -25,11 +25,11 @@ Website ini adalah paket source code siap konfigurasi, bukan website yang sudah 
 ### 2. Midtrans
 1. Buat akun Midtrans dan aktifkan metode pembayaran yang diperlukan.
 2. Mulai dari Sandbox; ambil Server Key dari dashboard Midtrans.
-3. Atur Notification URL menjadi `https://DOMAIN-ANDA/.netlify/functions/midtrans-webhook`.
+3. Atur Notification URL menjadi `https://DOMAIN-ANDA/api/midtrans-webhook`.
 4. Uji transaksi Sandbox sebelum mengaktifkan Production.
 
-### 3. Netlify
-Deploy folder ini sebagai project Netlify. Environment variables (Site configuration > Environment variables):
+### 3. Vercel
+Deploy folder ini sebagai project Vercel. Environment variables (Project Settings > Environment Variables):
 - `SUPABASE_URL` = Project URL Supabase
 - `SUPABASE_SERVICE_ROLE_KEY` = service_role key Supabase (**rahasia, jangan pernah dimasukkan ke config.js/frontend**)
 - `MIDTRANS_SERVER_KEY` = Server Key Midtrans (**rahasia**)
@@ -51,7 +51,7 @@ Buka `https://DOMAIN-ANDA/admin.html`, login dengan user yang UUID-nya sudah dim
 Tarif saat ini adalah placeholder: Regular Rp20.000, Express Rp35.000, Pickup Rp0. Belum terhubung ke API kurir (JNE/J&T/SiCepat/RajaOngkir), sehingga ongkir harus disesuaikan dengan kebijakan toko sebelum menerima order nyata.
 
 ## Catatan operasional penting
-- Pembayaran tidak aktif sampai Supabase, Midtrans, webhook dan Netlify environment variables terkonfigurasi.
+- Pembayaran tidak aktif sampai Supabase, Midtrans, webhook dan Vercel environment variables terkonfigurasi.
 - Stock dikurangi oleh webhook setelah pembayaran berstatus `settlement` atau `capture`, secara idempotent. Untuk lonjakan transaksi bersamaan, pertimbangkan reservasi stok saat order dibuat agar tidak oversell.
 - Chat customer service saat ini adalah shortcut WhatsApp, bukan live-chat inbox multi-agent.
 - Setelah konfigurasi, lakukan tes end-to-end: login admin, upload produk, checkout Sandbox, simulasi notifikasi, cek status pembayaran, cek stok, update status kirim dan nomor resi.
