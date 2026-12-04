@@ -6,18 +6,23 @@
   <meta name="theme-color" content="#171917">
   <meta name="description" content="Tn.Imgne — independent goods, graphic apparel and everyday uniforms.">
   <title>Tn.Imgne — Goods Division</title>
+  <link rel="icon" href="favicon.ico">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204-1">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://syplugmbzvospqsflpqi.supabase.co" crossorigin>
+  <link rel="preload" as="image" href="images/logo-26.png" fetchpriority="high">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261204-2">
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
 
   <header class="site-header">
     <a class="brand" href="#" aria-label="Tn.Imgne home">
-      <img class="brand-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo">
+      <img class="brand-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo" width="96" height="82">
     </a>
 
     <nav class="main-nav" id="nav" aria-label="Main navigation">
@@ -42,9 +47,12 @@
       </div>
     <div class="intro-art" aria-label="Tn.Imgne brand logo">
       <img
-      src="images/logo 26.png"
+      src="images/logo-26.png"
       alt="Tn.Imgne"
       class="intro-logo"
+      width="480"
+      height="480"
+      fetchpriority="high"
       >
       </div>
       <div class="intro-index"><span>01 — INDEPENDENT BY NATURE</span><span>SCROLL TO DISCOVER ↓</span></div>
@@ -129,7 +137,7 @@
 
   <footer class="site-footer">
     <a class="brand footer-brand" href="#" aria-label="Tn.Imgne home">
-      <img class="brand-logo footer-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo">
+      <img class="brand-logo footer-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo" width="82" height="70" loading="lazy">
     </a>
     <div class="footer-links">
       <a href="#shop">SHOP</a>
@@ -188,18 +196,11 @@
   </section>
 
   <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener" aria-label="Chat with Tn.Imgne">CHAT WITH US ↗</a>
-  <div class="image-preview-modal" id="imagePreviewModal" hidden role="dialog" aria-modal="true" aria-label="Product image preview">
-    <button class="image-preview-close" id="imagePreviewClose" type="button" aria-label="Close image preview">×</button>
-    <div class="image-preview-content">
-      <img id="imagePreviewFull" alt="Product preview">
-      <p id="imagePreviewTitle"></p>
-    </div>
-  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=20261129-4"></script>
-  <script src="store.js?v=20261204-2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script defer src="config.js?v=20261204-2"></script>
+  <script defer src="store.js?v=20261204-3"></script>
 </body>
 </html>

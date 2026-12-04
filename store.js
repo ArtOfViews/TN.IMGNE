@@ -88,7 +88,7 @@ function renderProducts() {
           aria-label="View ${esc(p.name)}">
           <div class="product-photo">
             ${cover
-              ? `<img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy">`
+              ? `<img src="${esc(cover)}" alt="${esc(p.name)}" width="400" height="390" loading="lazy" decoding="async">`
               : `<div class="product-art">${esc(p.code || p.name.split(" ")[0])}<small>TN.IMGNE / OBJECT</small></div>`
             }
             ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}
