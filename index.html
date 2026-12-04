@@ -10,12 +10,79 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://syplugmbzvospqsflpqi.supabase.co" crossorigin>
   <link rel="preload" as="image" href="images/logo-26.png" fetchpriority="high">
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261204-2">
+  <style>
+    :root{--ink:#171815;--cream:#e8e6dc;--muted:#575950;--acid:#8d2b21;--red:#c93425;--display:"Barlow Condensed",Impact,sans-serif;--body:"Manrope",Arial,sans-serif;--mono:"DM Mono",monospace}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:92px}
+    body{margin:0;color:var(--ink);background:var(--cream);font-family:var(--body)}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;cursor:pointer}
+    .top-strip{height:18px;background:#a20e4d;border-bottom:5px solid #7e123f}
+    .site-header{height:102px;padding:0 5.45%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:#171917;color:#f1f0e9;border-bottom:1px solid #393c36;position:sticky;top:0;z-index:20}
+    .brand{display:inline-flex;align-items:center;width:max-content}
+    .brand-logo{display:block;width:96px;height:82px;max-width:100px;object-fit:contain;object-position:center}
+    .main-nav{display:flex;align-items:center;gap:46px}
+    .main-nav a,.cart-open{font:10px var(--mono);letter-spacing:1.4px}
+    .main-nav a{color:#c4c4ba}
+    .header-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+    .cart-open{min-width:102px;padding:17px 19px;color:#f0efe8;border:1px solid #55594f;background:transparent}
+    .cart-open b{color:#f0efe8;margin-left:13px}
+    .menu-toggle{display:none;color:#f1f0e9;border:0;background:transparent;font-size:22px}
+    .intro-section{min-height:650px;padding:90px 5.45% 70px;display:grid;grid-template-columns:1.05fr .95fr;gap:5%;align-items:center;position:relative;overflow:hidden;background:var(--cream)}
+    .eyebrow{margin:0 0 25px;color:#575950;font:10px var(--mono);letter-spacing:1.8px}
+    .eyebrow span{display:inline-block;width:7px;height:7px;margin:0 10px 1px 0;background:var(--red)}
+    .intro-copy h1{margin:0;font:900 clamp(76px,10vw,145px)/.76 var(--display);letter-spacing:-2.8px;text-transform:uppercase}
+    .intro-copy h1 em{color:#81271f;font-style:normal}
+    .intro-description{max-width:410px;margin:32px 0 28px;color:#52554c;font-size:13px;line-height:1.9}
+    .dark-button{display:inline-flex;justify-content:space-between;align-items:center;gap:28px;min-height:50px;padding:0 19px;border:1px solid var(--ink);background:var(--ink);color:var(--cream);font:10px var(--mono);letter-spacing:1.2px}
+    .intro-art{display:flex;align-items:center;justify-content:center;min-height:400px;position:relative;overflow:hidden}
+    .intro-logo{display:block;width:auto;height:480px;max-width:100%;object-fit:contain;object-position:center}
+    .intro-index{position:absolute;bottom:24px;left:5.45%;right:5.45%;display:flex;justify-content:space-between;color:#575950;font:9px var(--mono);letter-spacing:1.3px}
+    .ticker{padding:17px 5%;overflow:hidden;white-space:nowrap;color:#d9d9ce;background:#1b1e19;border-block:1px solid #393d34;text-align:center;font:9px var(--mono);letter-spacing:2px}
+    .collections-section{padding:100px 5.45% 110px;background:#171917;color:#eeede5}
+    .collections-section .eyebrow{color:#a0a297}
+    .section-heading{display:flex;justify-content:space-between;align-items:end;gap:35px;margin-bottom:48px}
+    .section-heading h2{margin:0;font:900 clamp(68px,8vw,112px)/.78 var(--display);letter-spacing:-2.8px;text-transform:uppercase}
+    .collections-section h2 em{color:#e05344;font-style:normal}
+    .heading-note{margin:0 0 9px;color:#a0a297;font-size:12px;line-height:2}
+    .collection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .collection-card{min-height:365px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid #41463c;background:linear-gradient(145deg,#343b30,#111410 76%)}
+    .cart-drawer{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(460px,100%);transform:translateX(105%);visibility:hidden}
+    .checkout-modal,.overlay{display:none}
+    .chat-float{position:fixed;right:26px;bottom:22px;z-index:25;padding:19px 22px;color:#252923;background:#e8e6dc;box-shadow:0 8px 28px #0003;font:10px var(--mono);letter-spacing:1px}
+    @media (max-width:1024px){.intro-logo{height:400px}}
+    @media (max-width:1000px){.site-header,.intro-section,.collections-section{padding-inline:4%}}
+    @media (max-width:680px){
+      .top-strip{height:12px;border-bottom-width:3px}
+      .site-header{height:72px;padding-inline:5%;grid-template-columns:1fr auto}
+      .brand-logo{width:78px;height:67px;max-width:82px}
+      .main-nav{display:none}
+      .header-actions{grid-column:2;grid-row:1}
+      .cart-open{min-width:auto;padding:11px 13px}
+      .menu-toggle{display:block}
+      .intro-section{display:block;min-height:0;padding:65px 5% 75px}
+      .intro-copy h1{font-size:clamp(78px,19vw,112px);letter-spacing:-2px}
+      .intro-description{max-width:350px}
+      .intro-art{min-height:280px;margin-top:42px}
+      .intro-logo{height:320px;max-width:90%}
+      .intro-index{left:5%;right:5%;bottom:22px;font-size:7px}
+      .ticker{padding:15px 5%;font-size:8px}
+      .collections-section{padding:72px 5% 78px}
+      .section-heading{display:block;margin-bottom:34px}
+      .section-heading h2{font-size:clamp(65px,15vw,86px)}
+      .heading-note{margin-top:22px}
+      .collection-grid{grid-template-columns:1fr;gap:13px}
+      .collection-card{min-height:300px}
+      .chat-float{right:12px;bottom:12px;padding:14px 15px;font-size:9px}
+    }
+    @media (max-width:380px){.intro-copy h1{font-size:74px}}
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=optional" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261204-3" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261204-3"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
@@ -45,7 +112,7 @@
         <p class="intro-description">Independent graphic goods for people who move to their own frequency. Small runs, strong ideas, no ordinary uniform.</p>
         <a class="dark-button" href="#shop">EXPLORE THE GOODS <span>↘</span></a>
       </div>
-    <div class="intro-art" aria-label="Tn.Imgne brand logo">
+    <div class="intro-art">
       <img
       src="images/logo-26.png"
       alt="Tn.Imgne"
@@ -72,19 +139,19 @@
       <div class="collection-grid">
         <a class="collection-card collection-industrial" href="#shop" data-collection="Industrial Series">
           <span class="collection-number">COL. 001 / UTILITY</span>
-          <span class="collection-graphic graphic-industrial">✳</span>
+          <span class="collection-graphic graphic-industrial" aria-hidden="true">✳</span>
           <strong>INDUSTRIAL<br>SERIES</strong>
           <span class="collection-meta">UTILITY / STRUCTURE / FORM ↗</span>
         </a>
         <a class="collection-card collection-chaos" href="#shop" data-collection="Chaos Department">
           <span class="collection-number">COL. 002 / DISRUPTION</span>
-          <span class="collection-graphic graphic-chaos">CHAOS<br>IS A<br>CHOICE.</span>
+          <span class="collection-graphic graphic-chaos" aria-hidden="true">CHAOS<br>IS A<br>CHOICE.</span>
           <strong>CHAOS<br>DEPARTMENT</strong>
           <span class="collection-meta">NOISE / PRINT / EXPERIMENT ↗</span>
         </a>
         <a class="collection-card collection-underground" href="#shop" data-collection="Underground Society">
           <span class="collection-number">COL. 003 / CULTURE</span>
-          <span class="collection-graphic graphic-underground">UNDER<br>GROUND</span>
+          <span class="collection-graphic graphic-underground" aria-hidden="true">UNDER<br>GROUND</span>
           <strong>UNDERGROUND<br>SOCIETY</strong>
           <span class="collection-meta">LOUD / RAW / UNFILTERED ↗</span>
         </a>
@@ -101,7 +168,7 @@
       </div>
 
       <div class="shop-toolbar">
-        <div class="filters" id="filters" aria-label="Filter products">
+        <div class="filters" id="filters" role="group" aria-label="Filter products">
           <button class="filter active" type="button" data-filter="All">ALL GOODS</button>
           <button class="filter" type="button" data-filter="Industrial Series">INDUSTRIAL</button>
           <button class="filter" type="button" data-filter="Chaos Department">CHAOS</button>
@@ -123,7 +190,7 @@
         <h2>WE MAKE THINGS<br>THAT <em>MEAN SOMETHING.</em></h2>
         <p>Tn.Imgne is an independent outlet for graphic expression — where street culture, music, art and everyday objects collide. Made for people who choose their own frequency.</p>
       </div>
-      <span class="manifesto-background">NOISE</span>
+      <span class="manifesto-background" aria-hidden="true">NOISE</span>
     </section>
 
     <section class="closing-section">
@@ -195,12 +262,11 @@
     </form>
   </section>
 
-  <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener" aria-label="Chat with Tn.Imgne">CHAT WITH US ↗</a>
+  <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener">CHAT WITH US ↗</a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script defer src="config.js?v=20261204-2"></script>
-  <script defer src="store.js?v=20261204-3"></script>
+  <script defer src="store.js?v=20261204-4"></script>
 </body>
 </html>

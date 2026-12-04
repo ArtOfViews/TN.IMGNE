@@ -104,7 +104,7 @@ button { cursor: pointer; }
   margin-bottom: 34px; padding: 14px 0; border-block: 1px solid #b9baae;
 }
 .filters { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
-.filter { padding: 0; border: 0; background: transparent; color: #575950; font: 9px var(--mono); letter-spacing: .8px; }
+.filter { padding: 6px 2px; border: 0; background: transparent; color: #575950; font: 9px var(--mono); letter-spacing: .8px; }
 .filter:hover { color: #171815; }
 .filter.active { color: #171815; }
 .filter.active:before { content: "■ "; color: #a42e24; }
@@ -154,7 +154,7 @@ button { cursor: pointer; }
 }
 .footer-brand .brand-name { font-size: 29px; }
 .footer-links { display: flex; gap: 24px; flex-wrap: wrap; }
-.footer-links a { color: #b8baaf; font-size: 9px; }
+.footer-links a { color: #b8baaf; font-size: 9px; padding: 6px 2px; }
 .site-footer > small { color: #a0a297; font: 8px var(--mono); letter-spacing: 1px; }
 
 .chat-float {

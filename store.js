@@ -1,14 +1,10 @@
 
 const cfg = window.TN_CONFIG;
-let sb = null;
-
-try {
-  if (cfg?.SUPABASE_URL?.startsWith("https://") && !cfg.SUPABASE_URL.includes("YOUR-PROJECT")) {
-    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-  }
-} catch (e) {
-  console.error("Supabase init failed:", e);
-}
+const hasSupabase = Boolean(
+  cfg?.SUPABASE_URL?.startsWith("https://") &&
+  cfg?.SUPABASE_ANON_KEY &&
+  !cfg.SUPABASE_URL.includes("YOUR-PROJECT")
+);
 
 const seed = [
   {id:"demo1",name:"SIGNAL / 001 TEE",category:"Industrial Series",price:185000,description:"Heavyweight oversized tee / Black",tag:"NEW DROP",sizes:["S","M","L","XL"],colors:["Black"],stock:20,image_url:"",images:[],code:"SIGNAL"},
@@ -50,14 +46,21 @@ function productImages(p) {
 }
 
 async function loadProducts() {
-  if (sb) {
-    const { data, error } = await sb.from("products")
-      .select("*")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false });
-
-    if (error) console.error("Product loading error:", error);
-    else if (data) inventory = data;
+  if (hasSupabase) {
+    try {
+      const url = `${cfg.SUPABASE_URL}/rest/v1/products?select=*&is_active=eq.true&order=created_at.desc`;
+      const res = await fetch(url, {
+        headers: {
+          apikey: cfg.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data)) inventory = data;
+    } catch (error) {
+      console.error("Product loading error:", error);
+    }
   }
 
   renderProducts();
@@ -535,7 +538,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   e.preventDefault();
 
   if (!cart.length) return toast("Your bag is empty");
-  if (!sb) return toast("Connect Supabase and deploy payment functions first.");
+  if (!hasSupabase) return toast("Connect Supabase and deploy payment functions first.");
 
   const form = Object.fromEntries(new FormData(e.target));
   const btn = document.getElementById("payButton");
@@ -544,13 +547,10 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   btn.textContent = "CREATING PAYMENT...";
 
   try {
-    const { data: { session } } = await sb.auth.getSession();
-
     const response = await fetch("/api/create-payment", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${session?.access_token || ""}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         customer: form,
