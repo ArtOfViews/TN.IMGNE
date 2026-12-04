@@ -264,8 +264,18 @@ function renderGallery() {
   const url = imgs[activePhoto] || "";
 
   const img = document.getElementById("galleryMain");
-  img.src = url;
-  img.alt = `${activeProduct.name} — photo ${activePhoto + 1}`;
+  const fullBtn = document.querySelector(".gallery-fullscreen");
+
+  if (url) {
+    img.hidden = false;
+    img.src = url;
+    img.alt = `${activeProduct.name} — photo ${activePhoto + 1}`;
+    if (fullBtn) fullBtn.style.display = "inline-block";
+  } else {
+    img.hidden = true;
+    img.removeAttribute("src");
+    if (fullBtn) fullBtn.style.display = "none";
+  }
 
   document.querySelectorAll(".gallery-thumb").forEach((b, i) => {
     b.classList.toggle("active", i === activePhoto);
@@ -282,7 +292,7 @@ function renderGallery() {
 
   const light = document.getElementById("imageLightbox");
 
-  if (light?.classList.contains("show")) {
+  if (light?.classList.contains("show") && url) {
     document.getElementById("lightboxImage").src = url;
     document.getElementById("lightboxCount").textContent =
       `${activePhoto + 1} / ${imgs.length}`;
@@ -320,16 +330,22 @@ function closeProduct(updateUrl = true) {
 function openLightbox() {
   if (!activeProduct) return;
 
+  const imgs = productImages(activeProduct);
+  if (!imgs.length) return;
+
   const light = document.getElementById("imageLightbox");
   if (!light) return;
 
-  light.classList.add("show");
-  light.setAttribute("aria-hidden", "false");
-
-  const imgs = productImages(activeProduct);
-  document.getElementById("lightboxImage").src = imgs[activePhoto] || "";
+  document.getElementById("lightboxImage").src = imgs[activePhoto] || imgs[0];
   document.getElementById("lightboxCount").textContent =
     `${activePhoto + 1} / ${imgs.length}`;
+
+  const many = imgs.length > 1;
+  document.querySelector(".lightbox-prev").style.display = many ? "grid" : "none";
+  document.querySelector(".lightbox-next").style.display = many ? "grid" : "none";
+
+  light.classList.add("show");
+  light.setAttribute("aria-hidden", "false");
 }
 
 function closeLightbox() {
@@ -338,6 +354,7 @@ function closeLightbox() {
 
   light.classList.remove("show");
   light.setAttribute("aria-hidden", "true");
+  document.getElementById("lightboxImage")?.removeAttribute("src");
 }
 
 async function shareCurrentProduct() {
