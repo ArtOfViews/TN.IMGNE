@@ -517,15 +517,47 @@ document.addEventListener("keydown", event => {
    SUPABASE STORAGE UPLOAD
 ========================================= */
 
+async function optimizeProductImage(file) {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") {
+    return file;
+  }
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxEdge = 1200;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.84));
+    if (!blob || blob.size >= file.size) return file;
+
+    const baseName = file.name.replace(/\.[^.]+$/, "");
+    return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
 async function uploadImage(file) {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const prepared = await optimizeProductImage(file);
+  const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, "-");
 
   const path =
     `products/${crypto.randomUUID()}-${safeName}`;
 
   const result = await client.storage
     .from("product-images")
-    .upload(path, file, {
+    .upload(path, prepared, {
       upsert: false,
       cacheControl: "31536000"
     });

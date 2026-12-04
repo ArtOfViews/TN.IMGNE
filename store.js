@@ -72,7 +72,37 @@ async function loadProducts() {
   }
 }
 
-function renderProducts() {
+let productImageObserver = null;
+
+function hydrateProductImages(force = false) {
+  const imgs = document.querySelectorAll("#products img[data-src]");
+  if (!imgs.length) return;
+
+  if (force || !("IntersectionObserver" in window)) {
+    imgs.forEach(img => {
+      img.src = img.dataset.src;
+      img.removeAttribute("data-src");
+    });
+    return;
+  }
+
+  if (productImageObserver) productImageObserver.disconnect();
+  productImageObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const img = entry.target;
+      if (img.dataset.src) {
+        img.src = img.dataset.src;
+        img.removeAttribute("data-src");
+      }
+      observer.unobserve(img);
+    });
+  }, { rootMargin: "350px 0px" });
+
+  imgs.forEach(img => productImageObserver.observe(img));
+}
+
+function renderProducts(forceImages = false) {
   const root = document.getElementById("products");
   if (!root) return;
 
@@ -91,7 +121,7 @@ function renderProducts() {
           aria-label="View ${esc(p.name)}">
           <div class="product-photo">
             ${cover
-              ? `<img src="${esc(cover)}" alt="${esc(p.name)}" width="400" height="390" loading="lazy" decoding="async">`
+              ? `<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="${esc(cover)}" alt="${esc(p.name)}" width="400" height="390" decoding="async">`
               : `<div class="product-art">${esc(p.code || p.name.split(" ")[0])}<small>TN.IMGNE / OBJECT</small></div>`
             }
             ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}
@@ -112,6 +142,8 @@ function renderProducts() {
       </article>
     `;
   }).join("") || "<p class='loading'>No products in this collection yet.</p>";
+
+  hydrateProductImages(forceImages);
 }
 
 function ensureProductModal() {
@@ -483,12 +515,17 @@ const modal = document.getElementById("checkoutModal");
 function openDrawer() {
   overlay?.classList.add("show");
   drawer?.classList.add("show");
+  drawer?.setAttribute("aria-hidden", "false");
+  document.getElementById("openCart")?.setAttribute("aria-expanded", "true");
 }
 
 function closeAll() {
   overlay?.classList.remove("show");
   drawer?.classList.remove("show");
+  drawer?.setAttribute("aria-hidden", "true");
   modal?.classList.remove("show");
+  modal?.setAttribute("aria-hidden", "true");
+  document.getElementById("openCart")?.setAttribute("aria-expanded", "false");
 }
 
 document.getElementById("openCart")?.addEventListener("click", openDrawer);
@@ -499,7 +536,9 @@ document.getElementById("checkoutStart")?.addEventListener("click", () => {
   if (!cart.length) return toast("Your bag is empty");
 
   drawer?.classList.remove("show");
+  drawer?.setAttribute("aria-hidden", "true");
   modal?.classList.add("show");
+  modal?.setAttribute("aria-hidden", "false");
   renderCheckout();
 });
 
@@ -585,28 +624,34 @@ document.getElementById("filters")?.addEventListener("click", e => {
 
   activeFilter = b.dataset.filter;
 
-  document.querySelectorAll(".filter").forEach(x =>
-    x.classList.toggle("active", x === b)
-  );
+  document.querySelectorAll(".filter").forEach(x => {
+    const active = x === b;
+    x.classList.toggle("active", active);
+    x.setAttribute("aria-pressed", String(active));
+  });
 
-  renderProducts();
+  renderProducts(true);
 });
 
 document.querySelectorAll("[data-collection]").forEach(a => {
   a.addEventListener("click", () => {
     activeFilter = a.dataset.collection;
 
-    document.querySelectorAll(".filter").forEach(x =>
-      x.classList.toggle("active", x.dataset.filter === activeFilter)
-    );
+    document.querySelectorAll(".filter").forEach(x => {
+      const active = x.dataset.filter === activeFilter;
+      x.classList.toggle("active", active);
+      x.setAttribute("aria-pressed", String(active));
+    });
 
-    renderProducts();
+    renderProducts(true);
   });
 });
 
-document.getElementById("hamb")?.addEventListener("click", () =>
-  document.getElementById("nav")?.classList.toggle("open")
-);
+document.getElementById("hamb")?.addEventListener("click", () => {
+  const nav = document.getElementById("nav");
+  const open = nav?.classList.toggle("open");
+  document.getElementById("hamb")?.setAttribute("aria-expanded", String(!!open));
+});
 
 if (cfg?.WHATSAPP_NUMBER) {
   document.getElementById("chatFloat").href =

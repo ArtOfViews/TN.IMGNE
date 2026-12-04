@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://syplugmbzvospqsflpqi.supabase.co" crossorigin>
-  <link rel="preload" as="image" href="images/logo-26.png" fetchpriority="high">
+  <link rel="preload" as="image" href="images/logo-26.png?v=2" imagesrcset="images/logo-26-mobile.png?v=2 160w, images/logo-26.png?v=2 240w" imagesizes="(max-width: 680px) 160px, 240px" fetchpriority="high">
   <style>
     :root{--ink:#171815;--cream:#e8e6dc;--muted:#575950;--acid:#8d2b21;--red:#c93425;--display:"Barlow Condensed",Impact,sans-serif;--body:"Manrope",Arial,sans-serif;--mono:"DM Mono",monospace}
     *{box-sizing:border-box}
@@ -27,9 +27,9 @@
     .main-nav a,.cart-open{font:10px var(--mono);letter-spacing:1.4px}
     .main-nav a{color:#c4c4ba}
     .header-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
-    .cart-open{min-width:102px;padding:17px 19px;color:#f0efe8;border:1px solid #55594f;background:transparent}
+    .cart-open{min-width:102px;min-height:44px;padding:12px 19px;color:#f0efe8;border:1px solid #55594f;background:transparent}
     .cart-open b{color:#f0efe8;margin-left:13px}
-    .menu-toggle{display:none;color:#f1f0e9;border:0;background:transparent;font-size:22px}
+    .menu-toggle{display:none;min-width:44px;min-height:44px;place-items:center;color:#f1f0e9;border:0;background:transparent;font-size:22px}
     .intro-section{min-height:650px;padding:90px 5.45% 70px;display:grid;grid-template-columns:1.05fr .95fr;gap:5%;align-items:center;position:relative;overflow:hidden;background:var(--cream)}
     .eyebrow{margin:0 0 25px;color:#575950;font:10px var(--mono);letter-spacing:1.8px}
     .eyebrow span{display:inline-block;width:7px;height:7px;margin:0 10px 1px 0;background:var(--red)}
@@ -60,13 +60,13 @@
       .brand-logo{width:78px;height:67px;max-width:82px}
       .main-nav{display:none}
       .header-actions{grid-column:2;grid-row:1}
-      .cart-open{min-width:auto;padding:11px 13px}
-      .menu-toggle{display:block}
+      .cart-open{min-width:auto;min-height:44px;padding:11px 13px}
+      .menu-toggle{display:grid}
       .intro-section{display:block;min-height:0;padding:65px 5% 75px}
       .intro-copy h1{font-size:clamp(78px,19vw,112px);letter-spacing:-2px}
       .intro-description{max-width:350px}
       .intro-art{min-height:280px;margin-top:42px}
-      .intro-logo{height:320px;max-width:90%}
+      .intro-logo{height:320px;width:auto;max-width:100%}
       .intro-index{left:5%;right:5%;bottom:22px;font-size:7px}
       .ticker{padding:15px 5%;font-size:8px}
       .collections-section{padding:72px 5% 78px}
@@ -79,17 +79,17 @@
     }
     @media (max-width:380px){.intro-copy h1{font-size:74px}}
   </style>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=optional" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261204-4" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="styles.css?v=20261204-4"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261204-5" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261204-5"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
 
   <header class="site-header">
     <a class="brand" href="#" aria-label="Tn.Imgne home">
-      <img class="brand-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo" width="96" height="82">
+      <img class="brand-logo" src="images/tn-imgne-logo.png?v=2" alt="Tn.Imgne logo" width="96" height="82">
     </a>
 
     <nav class="main-nav" id="nav" aria-label="Main navigation">
@@ -99,8 +99,8 @@
     </nav>
 
     <div class="header-actions">
-      <button class="cart-open" id="openCart" type="button">BAG <b id="cartCount">0</b></button>
-      <button class="menu-toggle" id="hamb" type="button" aria-label="Open menu">☰</button>
+      <button class="cart-open" id="openCart" type="button" aria-expanded="false" aria-controls="cartDrawer">BAG <b id="cartCount">0</b></button>
+      <button class="menu-toggle" id="hamb" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">☰</button>
     </div>
   </header>
 
@@ -114,12 +114,15 @@
       </div>
     <div class="intro-art">
       <img
-      src="images/logo-26.png"
+      src="images/logo-26.png?v=2"
+      srcset="images/logo-26-mobile.png?v=2 160w, images/logo-26.png?v=2 240w"
+      sizes="(max-width: 680px) 160px, 240px"
       alt="Tn.Imgne"
       class="intro-logo"
-      width="480"
+      width="240"
       height="480"
       fetchpriority="high"
+      decoding="async"
       >
       </div>
       <div class="intro-index"><span>01 — INDEPENDENT BY NATURE</span><span>SCROLL TO DISCOVER ↓</span></div>
@@ -169,11 +172,11 @@
 
       <div class="shop-toolbar">
         <div class="filters" id="filters" role="group" aria-label="Filter products">
-          <button class="filter active" type="button" data-filter="All">ALL GOODS</button>
-          <button class="filter" type="button" data-filter="Industrial Series">INDUSTRIAL</button>
-          <button class="filter" type="button" data-filter="Chaos Department">CHAOS</button>
-          <button class="filter" type="button" data-filter="Underground Society">UNDERGROUND</button>
-          <button class="filter" type="button" data-filter="Daily Uniform">DAILY UNIFORM</button>
+          <button class="filter active" type="button" data-filter="All" aria-pressed="true">ALL GOODS</button>
+          <button class="filter" type="button" data-filter="Industrial Series" aria-pressed="false">INDUSTRIAL</button>
+          <button class="filter" type="button" data-filter="Chaos Department" aria-pressed="false">CHAOS</button>
+          <button class="filter" type="button" data-filter="Underground Society" aria-pressed="false">UNDERGROUND</button>
+          <button class="filter" type="button" data-filter="Daily Uniform" aria-pressed="false">DAILY UNIFORM</button>
         </div>
         <span class="sort-label">LATEST DROP ↓</span>
       </div>
@@ -204,7 +207,7 @@
 
   <footer class="site-footer">
     <a class="brand footer-brand" href="#" aria-label="Tn.Imgne home">
-      <img class="brand-logo footer-logo" src="images/tn-imgne-logo.png" alt="Tn.Imgne logo" width="82" height="70" loading="lazy">
+      <img class="brand-logo footer-logo" src="images/tn-imgne-logo.png?v=2" alt="Tn.Imgne logo" width="82" height="70" loading="lazy">
     </a>
     <div class="footer-links">
       <a href="#shop">SHOP</a>
@@ -217,7 +220,7 @@
   </footer>
 
   <div class="overlay" id="overlay"></div>
-  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag">
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag" aria-hidden="true">
     <div class="drawer-heading">
       <h3>YOUR BAG <span id="drawerCount">0</span></h3>
       <button class="close-button" data-close type="button" aria-label="Close bag">×</button>
@@ -230,7 +233,7 @@
     </div>
   </aside>
 
-  <section class="checkout-modal" id="checkoutModal" aria-label="Checkout">
+  <section class="checkout-modal" id="checkoutModal" aria-label="Checkout" aria-hidden="true">
     <div class="modal-heading">
       <div><p class="eyebrow"><span></span> SECURE CHECKOUT</p><h3>COMPLETE YOUR ORDER</h3></div>
       <button class="close-button" data-checkout-close type="button" aria-label="Close checkout">×</button>
@@ -263,11 +266,13 @@
     </form>
   </section>
 
-  <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener">CHAT WITH US ↗</a>
+  <aside aria-label="Customer support">
+    <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener">CHAT WITH US ↗</a>
+  </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="config.js?v=20261204-3"></script>
-  <script defer src="store.js?v=20261204-5"></script>
+  <script defer src="store.js?v=20261204-6"></script>
 </body>
 </html>
