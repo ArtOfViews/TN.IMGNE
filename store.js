@@ -618,5 +618,13 @@ if (cfg?.INSTAGRAM_URL) {
   document.getElementById("footerIg").href = cfg.INSTAGRAM_URL;
 }
 
+if (cfg?.CONTACT_EMAIL) {
+  const fe = document.getElementById("footerEmail");
+  if (fe) {
+    fe.href = `mailto:${cfg.CONTACT_EMAIL}`;
+    fe.textContent = `${cfg.CONTACT_EMAIL.toUpperCase()} ↗`;
+  }
+}
+
 loadProducts();
 renderCart();
