@@ -81,8 +81,8 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261204-7" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="styles.css?v=20261204-7"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261207-1" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261207-1"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
@@ -244,7 +244,7 @@
 
   <section class="checkout-modal" id="checkoutModal" aria-label="Checkout" aria-hidden="true">
     <div class="modal-heading">
-      <div><p class="eyebrow"><span></span> SECURE CHECKOUT</p><h3>COMPLETE YOUR ORDER</h3></div>
+      <div><p class="eyebrow" id="checkoutEyebrow"><span></span> SECURE CHECKOUT</p><h3 id="checkoutTitle">COMPLETE YOUR ORDER</h3></div>
       <button class="close-button" data-checkout-close type="button" aria-label="Close checkout">×</button>
     </div>
     <form id="checkoutForm">
@@ -260,6 +260,7 @@
             <label>Postal code<input name="postal_code" required autocomplete="postal-code"></label>
           </div>
           <label>Shipping method<select name="shipping" id="shipping"><option value="REGULAR">Regular — Rp20.000</option><option value="EXPRESS">Express — Rp35.000</option><option value="PICKUP">Self pickup — Rp0</option></select></label>
+          <label>Payment method<select name="payment_method" id="paymentMethod"><option value="BANK_TRANSFER">Bank Transfer (BCA)</option><option value="QRIS">QRIS (Scan / Save QR)</option></select></label>
           <label>Order notes<textarea name="notes" rows="2"></textarea></label>
         </div>
         <div class="order-summary">
@@ -268,11 +269,39 @@
           <div class="summary-line"><span>Subtotal</span><b id="checkoutSubtotal">Rp0</b></div>
           <div class="summary-line"><span>Shipping</span><b id="shippingCost">Rp20.000</b></div>
           <div class="summary-line grand-total"><span>Total</span><b id="checkoutTotal">Rp0</b></div>
-          <p class="payment-note">Payment is processed securely through Midtrans. Available methods depend on your enabled Midtrans channels.</p>
-          <button class="acid-button full-button" type="submit" id="payButton">CONTINUE TO PAYMENT ↗</button>
+          <p class="payment-note">Manual payment: after placing your order, copy our BCA account number or scan / save QRIS (if available), then confirm via WhatsApp.</p>
+          <button class="acid-button full-button" type="submit" id="payButton">PLACE ORDER &amp; PAY ↗</button>
         </div>
       </div>
     </form>
+
+    <div id="paymentStep" class="payment-step" hidden>
+      <div class="payment-summary-bar">
+        <div>
+          <small>ORDER CODE</small>
+          <div class="payment-copy-row">
+            <b id="payOrderCode">-</b>
+            <button type="button" class="copy-chip" id="copyOrderCode">COPY</button>
+          </div>
+        </div>
+        <div>
+          <small>TOTAL PAYMENT</small>
+          <div class="payment-copy-row">
+            <b id="payTotalAmount">Rp0</b>
+            <button type="button" class="copy-chip" id="copyTotalAmount">COPY</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="payment-note" id="paymentInstructionNote">Transfer the exact total using one of the payment methods below, then confirm via WhatsApp.</p>
+
+      <div id="paymentChannels" class="payment-channels"></div>
+
+      <div class="payment-actions">
+        <a class="acid-button full-button" id="confirmWaButton" href="#" target="_blank" rel="noopener">CONFIRM PAYMENT VIA WHATSAPP ↗</a>
+        <button class="outline-btn full-button" type="button" id="paymentDoneButton">BACK TO STORE</button>
+      </div>
+    </div>
   </section>
 
   <aside aria-label="Customer support">
@@ -281,7 +310,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="config.js?v=20261204-3"></script>
-  <script defer src="store.js?v=20261204-7"></script>
+  <script defer src="config.js?v=20261207-1"></script>
+  <script defer src="store.js?v=20261207-1"></script>
 </body>
 </html>

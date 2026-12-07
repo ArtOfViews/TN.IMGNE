@@ -552,7 +552,59 @@ function shippingValue() {
   }[document.getElementById("shipping")?.value] || 0;
 }
 
+async function copyTextValue(value, label) {
+  const text = String(value || "").trim();
+  if (!text) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    toast(`${label} copied`);
+  } catch {
+    toast("Unable to copy automatically");
+  }
+}
+
+function populatePaymentMethods() {
+  const select = document.getElementById("paymentMethod");
+  if (!select) return;
+  const mp = cfg?.MANUAL_PAYMENT || {};
+  const opts = [];
+  if (mp.QRIS_IMAGE) opts.push(["QRIS", "QRIS (Scan / Save QR)"]);
+  if (mp.BANK_ACCOUNT) opts.push(["BANK_TRANSFER", `Bank Transfer (${mp.BANK_NAME || "Bank"})`]);
+  if (mp.GOPAY_NUMBER) opts.push(["GOPAY", mp.GOPAY_LABEL || "GoPay"]);
+  if (!opts.length) {
+    opts.push(["QRIS", "QRIS / Manual Transfer"]);
+    opts.push(["BANK_TRANSFER", "Bank Transfer"]);
+    opts.push(["GOPAY", "GoPay"]);
+  }
+  select.innerHTML = opts.map(([val, label]) =>
+    `<option value="${esc(val)}">${esc(label)}</option>`
+  ).join("");
+}
+
 function renderCheckout() {
+  const formEl = document.getElementById("checkoutForm");
+  const stepEl = document.getElementById("paymentStep");
+  const titleEl = document.getElementById("checkoutTitle");
+  const eyebrowEl = document.getElementById("checkoutEyebrow");
+  if (formEl) formEl.hidden = false;
+  if (stepEl) stepEl.hidden = true;
+  if (titleEl) titleEl.textContent = "COMPLETE YOUR ORDER";
+  if (eyebrowEl) eyebrowEl.innerHTML = "<span></span> SECURE CHECKOUT";
+
+  populatePaymentMethods();
+
   const sub = cart.reduce((a, l) => a + (cartProduct(l)?.price || 0) * l.qty, 0);
   const ship = shippingValue();
 
@@ -571,19 +623,146 @@ function renderCheckout() {
   document.getElementById("checkoutTotal").textContent = rupiah(sub + ship);
 }
 
+function showManualPayment(result, customer, orderedItems) {
+  const formEl = document.getElementById("checkoutForm");
+  const stepEl = document.getElementById("paymentStep");
+  const titleEl = document.getElementById("checkoutTitle");
+  const eyebrowEl = document.getElementById("checkoutEyebrow");
+  if (formEl) formEl.hidden = true;
+  if (stepEl) stepEl.hidden = false;
+  if (titleEl) titleEl.textContent = "COMPLETE YOUR PAYMENT";
+  if (eyebrowEl) eyebrowEl.innerHTML = "<span></span> ORDER CREATED · MANUAL PAYMENT";
+
+  const orderCode = result.order_code || "-";
+  const totalAmount = Number(result.total || 0);
+  const chosenMethod = customer.payment_method || "QRIS";
+  const mp = cfg?.MANUAL_PAYMENT || {};
+
+  document.getElementById("payOrderCode").textContent = orderCode;
+  document.getElementById("payTotalAmount").textContent = rupiah(totalAmount);
+
+  document.getElementById("copyOrderCode").onclick = () =>
+    copyTextValue(orderCode, "Order code");
+  document.getElementById("copyTotalAmount").onclick = () =>
+    copyTextValue(String(totalAmount), "Total amount");
+
+  const channels = [];
+  if (mp.QRIS_IMAGE) {
+    channels.push(`
+      <article class="payment-card ${chosenMethod === "QRIS" ? "is-selected" : ""}">
+        <div>
+          <small>QRIS PAYMENT</small>
+          <strong>SCAN OR SAVE QRIS</strong>
+          <p>${esc(mp.QRIS_NOTE || "Scan using GoPay, OVO, DANA, ShopeePay, or Mobile Banking.")}</p>
+        </div>
+        <div class="qris-frame">
+          <img src="${esc(mp.QRIS_IMAGE)}" alt="TN.IMGNE QRIS QR Code" loading="eager">
+        </div>
+        <a class="acid-button full-button" href="${esc(mp.QRIS_IMAGE)}" download="TN-IMGNE-QRIS.png">SAVE / DOWNLOAD QRIS ↓</a>
+      </article>
+    `);
+  }
+
+  if (mp.BANK_ACCOUNT) {
+    const rawBank = String(mp.BANK_ACCOUNT).replace(/\s+/g, "");
+    channels.push(`
+      <article class="payment-card ${chosenMethod === "BANK_TRANSFER" ? "is-selected" : ""}">
+        <div>
+          <small>BANK TRANSFER · ${esc((mp.BANK_NAME || "BANK").toUpperCase())}</small>
+          <strong>${esc(mp.BANK_ACCOUNT)}</strong>
+          ${mp.BANK_HOLDER ? `<p>a.n. ${esc(mp.BANK_HOLDER)}</p>` : ""}
+        </div>
+        <button type="button" class="copy-chip" data-copy-value="${esc(rawBank)}" data-copy-label="Bank account number">COPY NO. REKENING</button>
+      </article>
+    `);
+  }
+
+  if (mp.GOPAY_NUMBER) {
+    const rawGopay = String(mp.GOPAY_NUMBER).replace(/\s+/g, "");
+    channels.push(`
+      <article class="payment-card ${chosenMethod === "GOPAY" ? "is-selected" : ""}">
+        <div>
+          <small>${esc((mp.GOPAY_LABEL || "GOPAY").toUpperCase())}</small>
+          <strong>${esc(mp.GOPAY_NUMBER)}</strong>
+          ${mp.GOPAY_HOLDER ? `<p>a.n. ${esc(mp.GOPAY_HOLDER)}</p>` : ""}
+        </div>
+        <button type="button" class="copy-chip" data-copy-value="${esc(rawGopay)}" data-copy-label="GoPay number">COPY GOPAY</button>
+      </article>
+    `);
+  }
+
+  const channelsRoot = document.getElementById("paymentChannels");
+  if (channels.length) {
+    channelsRoot.innerHTML = channels.join("");
+  } else {
+    channelsRoot.innerHTML = `
+      <article class="payment-card">
+        <div>
+          <small>MANUAL TRANSFER / QRIS</small>
+          <strong>REQUEST PAYMENT DETAILS</strong>
+          <p>Order saved (${esc(orderCode)}). Tap Confirm Payment via WhatsApp below to receive our latest QRIS / Bank Account details.</p>
+        </div>
+      </article>
+    `;
+  }
+
+  channelsRoot.querySelectorAll("[data-copy-value]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      copyTextValue(btn.dataset.copyValue, btn.dataset.copyLabel || "Payment detail");
+    });
+  });
+
+  const itemLines = orderedItems.map(item =>
+    `- ${item.name} (${item.size}/${item.color}) x${item.quantity}`
+  ).join("\n");
+
+  const methodText = {
+    QRIS: "QRIS",
+    BANK_TRANSFER: `Transfer Bank (${mp.BANK_NAME || "Bank"})`,
+    GOPAY: mp.GOPAY_LABEL || "GoPay"
+  }[chosenMethod] || "Transfer Manual";
+
+  const waMessage = [
+    `Halo Tn.Imgne, saya ingin konfirmasi pembayaran pesanan:`,
+    `Order Code: ${orderCode}`,
+    `Nama: ${customer.customer_name}`,
+    `Metode: ${methodText}`,
+    `Total: ${rupiah(totalAmount)}`,
+    `Item:\n${itemLines}`,
+    `Berikut saya lampirkan bukti pembayarannya.`
+  ].join("\n");
+
+  const waBtn = document.getElementById("confirmWaButton");
+  if (cfg?.WHATSAPP_NUMBER) {
+    waBtn.href = `https://wa.me/${cfg.WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+  }
+
+  document.getElementById("paymentDoneButton").onclick = closeAll;
+}
+
 document.getElementById("shipping")?.addEventListener("change", renderCheckout);
 
 document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   e.preventDefault();
 
   if (!cart.length) return toast("Your bag is empty");
-  if (!hasSupabase) return toast("Connect Supabase and deploy payment functions first.");
+  if (!hasSupabase) return toast("Connect Supabase first.");
 
   const form = Object.fromEntries(new FormData(e.target));
   const btn = document.getElementById("payButton");
+  const orderedItems = cart.map(l => {
+    const p = cartProduct(l);
+    return {
+      product_id: l.id,
+      name: p?.name || "Item",
+      quantity: l.qty,
+      size: l.size,
+      color: l.color
+    };
+  });
 
   btn.disabled = true;
-  btn.textContent = "CREATING PAYMENT...";
+  btn.textContent = "CREATING ORDER...";
 
   try {
     const response = await fetch("/api/create-payment", {
@@ -593,28 +772,32 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
       },
       body: JSON.stringify({
         customer: form,
-        items: cart.map(l => ({
-          product_id: l.id,
-          quantity: l.qty,
-          size: l.size,
-          color: l.color
+        items: orderedItems.map(x => ({
+          product_id: x.product_id,
+          quantity: x.quantity,
+          size: x.size,
+          color: x.color
         })),
-        shipping_cost: shippingValue()
+        shipping_cost: shippingValue(),
+        payment_method: form.payment_method || "QRIS"
       })
     });
 
     const result = await response.json();
 
-    if (!response.ok) throw new Error(result.error || "Payment could not be created");
+    if (!response.ok) throw new Error(result.error || "Order could not be created");
 
-    if (result.redirect_url) location.href = result.redirect_url;
-    else throw new Error("Payment URL is missing");
+    cart = [];
+    saveCart();
+    e.target.reset();
+    showManualPayment(result, form, orderedItems);
+    toast("Order saved — complete payment below");
 
   } catch (err) {
     toast(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "CONTINUE TO PAYMENT ↗";
+    btn.textContent = "PLACE ORDER & PAY ↗";
   }
 });
 

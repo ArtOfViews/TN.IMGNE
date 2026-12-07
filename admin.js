@@ -736,7 +736,11 @@ function renderOrders() {
             <td>Rp${Number(order.total).toLocaleString("id-ID")}</td>
 
             <td>
-              ${esc(order.payment_status || "pending")}<br>
+              <select aria-label="Payment status" onchange="updatePaymentStatus('${esc(order.id)}',this.value)">
+                <option value="pending" ${order.payment_status === "pending" ? "selected" : ""}>pending</option>
+                <option value="settlement" ${order.payment_status === "settlement" || order.payment_status === "capture" ? "selected" : ""}>paid</option>
+                <option value="cancelled" ${order.payment_status === "cancelled" ? "selected" : ""}>cancelled</option>
+              </select>
               <small>${esc(order.payment_type || "")}</small>
             </td>
 
@@ -767,6 +771,35 @@ function renderOrders() {
     </table>
   `;
 }
+
+window.updatePaymentStatus = async (id, value) => {
+  const order = orders.find(o => String(o.id) === String(id));
+  if (!order) return;
+
+  const result = await client
+    .from("orders")
+    .update({ payment_status: value })
+    .eq("id", id);
+
+  if (result.error) {
+    notify(result.error.message);
+    return;
+  }
+
+  if (value === "settlement" && !order.stock_deducted) {
+    for (const item of order.items || []) {
+      const prod = products.find(p => String(p.id) === String(item.product_id));
+      if (!prod) continue;
+      const nextStock = Math.max(0, Number(prod.stock || 0) - Number(item.quantity || 0));
+      await client.from("products").update({ stock: nextStock }).eq("id", prod.id);
+    }
+    await client.from("orders").update({ stock_deducted: true }).eq("id", id);
+    await loadProducts();
+  }
+
+  notify("Payment status updated");
+  loadOrders();
+};
 
 window.updateFulfillment = async (id, value) => {
   const result = await client

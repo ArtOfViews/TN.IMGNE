@@ -7,6 +7,13 @@ const SHIPPING_RATES = {
   PICKUP: 0,
 };
 
+const PAYMENT_TYPES = {
+  QRIS: "manual_qris",
+  BANK_TRANSFER: "manual_bank",
+  GOPAY: "manual_gopay",
+  MANUAL: "manual",
+};
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
@@ -14,24 +21,17 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  let orderId = null;
-
   try {
-    const {
-      SUPABASE_URL,
-      SUPABASE_SERVICE_ROLE_KEY,
-      MIDTRANS_SERVER_KEY,
-      MIDTRANS_IS_PRODUCTION,
-    } = process.env;
+    const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
 
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !MIDTRANS_SERVER_KEY) {
-      throw new Error("Server payment configuration is incomplete");
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error("Server database configuration is incomplete");
     }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const body =
       typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-    const { customer, items } = body;
+    const { customer, items, payment_method } = body;
 
     if (
       !customer?.customer_name ||
@@ -107,7 +107,9 @@ module.exports = async (req, res) => {
       Date.now().toString() +
       crypto.randomBytes(2).toString("hex").toUpperCase();
 
-    const { data: order, error: orderErr } = await supabase
+    const paymentType = PAYMENT_TYPES[payment_method] || "manual";
+
+    const { error: orderErr } = await supabase
       .from("orders")
       .insert({
         order_code: orderCode,
@@ -124,98 +126,25 @@ module.exports = async (req, res) => {
         subtotal,
         total,
         payment_status: "pending",
+        payment_type: paymentType,
         fulfillment_status: "new",
-      })
-      .select()
-      .single();
+      });
 
     if (orderErr) throw orderErr;
-    orderId = order.id;
-
-    const auth = Buffer.from(`${MIDTRANS_SERVER_KEY}:`).toString("base64");
-    const payload = {
-      transaction_details: {
-        order_id: orderCode,
-        gross_amount: total,
-      },
-      customer_details: {
-        first_name: String(customer.customer_name).slice(0, 50),
-        email: String(customer.email),
-        phone: String(customer.phone),
-      },
-      item_details: [
-        ...orderItems.map((x) => ({
-          id: String(x.product_id).slice(0, 50),
-          price: x.price,
-          quantity: x.quantity,
-          name: x.name.slice(0, 50),
-        })),
-        ...(shipping
-          ? [{ id: "SHIPPING", price: shipping, quantity: 1, name: "Shipping" }]
-          : []),
-      ],
-    };
-
-    const live = MIDTRANS_IS_PRODUCTION === "true";
-    const url = live
-      ? "https://app.midtrans.com/snap/v1/transactions"
-      : "https://app.sandbox.midtrans.com/snap/v1/transactions";
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Basic ${auth}`,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(
-        result.error_messages?.join(", ") || "Midtrans could not create payment"
-      );
-    }
-
-    const { error: updateErr } = await supabase
-      .from("orders")
-      .update({
-        midtrans_token: result.token,
-        midtrans_redirect_url: result.redirect_url,
-      })
-      .eq("id", order.id);
-
-    if (updateErr) throw updateErr;
 
     return res.status(200).json({
       order_code: orderCode,
-      redirect_url: result.redirect_url,
+      subtotal,
+      shipping_cost: shipping,
+      total,
+      payment_type: paymentType,
+      mode: "manual",
     });
   } catch (error) {
     console.error("create-payment error:", error);
 
-    if (
-      orderId &&
-      process.env.SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    ) {
-      try {
-        const supabase = createClient(
-          process.env.SUPABASE_URL,
-          process.env.SUPABASE_SERVICE_ROLE_KEY
-        );
-        await supabase
-          .from("orders")
-          .delete()
-          .eq("id", orderId)
-          .eq("payment_status", "pending");
-      } catch (cleanupErr) {
-        console.error("create-payment cleanup error:", cleanupErr);
-      }
-    }
-
     return res.status(400).json({
-      error: error.message || "Unable to create payment",
+      error: error.message || "Unable to create order",
     });
   }
 };
