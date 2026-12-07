@@ -593,6 +593,123 @@ function populatePaymentMethods() {
   ).join("");
 }
 
+function populateProvinces() {
+  const select = document.getElementById("province");
+  if (!select || select.options.length > 1) return;
+  const list = window.TN_SHIPPING?.PROVINCE_ZONES || [];
+  list.forEach(item => {
+    const opt = document.createElement("option");
+    opt.value = item.name;
+    opt.textContent = item.name;
+    select.appendChild(opt);
+  });
+}
+
+function getCheckoutShippingItems() {
+  return cart.map(l => {
+    const p = cartProduct(l);
+    return {
+      product_id: l.id,
+      name: p?.name || "Item",
+      quantity: l.qty,
+      size: l.size,
+      color: l.color
+    };
+  });
+}
+
+function getCurrentShippingQuote() {
+  const engine = window.TN_SHIPPING;
+  const items = getCheckoutShippingItems();
+  const courier = document.getElementById("courier")?.value || "JNT";
+  const service = document.getElementById("service")?.value || "REGULER";
+  const province = document.getElementById("province")?.value || "";
+  const city = document.getElementById("city")?.value || "";
+  const postalCode = document.getElementById("postal_code")?.value || "";
+
+  if (!engine) {
+    return { courier, service, weightKg: 1, cost: 0, eta: "-", label: "Select address", methodCode: courier };
+  }
+  return engine.calculateShipping({
+    courier,
+    service,
+    province,
+    city,
+    postal_code: postalCode,
+    items
+  });
+}
+
+function updateServiceOptionLabels() {
+  const engine = window.TN_SHIPPING;
+  const courierEl = document.getElementById("courier");
+  const serviceEl = document.getElementById("service");
+  if (!engine || !courierEl || !serviceEl) return;
+
+  const courier = courierEl.value;
+  const province = document.getElementById("province")?.value || "";
+  const city = document.getElementById("city")?.value || "";
+  const postalCode = document.getElementById("postal_code")?.value || "";
+  const items = getCheckoutShippingItems();
+
+  if (courier === "PICKUP") {
+    serviceEl.disabled = true;
+    return;
+  }
+
+  serviceEl.disabled = false;
+  const services = [
+    ["REGULER", "Reguler"],
+    ["EXPRESS", "Express"],
+    ["CARGO", "Cargo (Min. 10 kg)"]
+  ];
+
+  services.forEach(([key, title], idx) => {
+    const opt = serviceEl.options[idx];
+    if (!opt) return;
+    if (!province && !postalCode) {
+      opt.textContent = title;
+      return;
+    }
+    const q = engine.calculateShipping({
+      courier,
+      service: key,
+      province,
+      city,
+      postal_code: postalCode,
+      items
+    });
+    opt.textContent = `${title} — ${rupiah(q.cost)} (${q.eta})`;
+  });
+}
+
+function updateCheckoutTotals() {
+  updateServiceOptionLabels();
+  const sub = cart.reduce((a, l) => a + (cartProduct(l)?.price || 0) * l.qty, 0);
+  const province = document.getElementById("province")?.value || "";
+  const courier = document.getElementById("courier")?.value || "JNT";
+  const quote = getCurrentShippingQuote();
+  const hasDestination = Boolean(province) || courier === "PICKUP";
+
+  const weightEl = document.getElementById("shippingWeight");
+  const labelEl = document.getElementById("shippingLabel");
+  const quoteEl = document.getElementById("shippingQuote");
+
+  if (weightEl) weightEl.textContent = `${quote.weightKg} kg`;
+
+  if (hasDestination) {
+    if (labelEl) labelEl.textContent = quote.methodCode;
+    document.getElementById("shippingCost").textContent = rupiah(quote.cost);
+    document.getElementById("checkoutTotal").textContent = rupiah(sub + quote.cost);
+    if (quoteEl) quoteEl.textContent = `${quote.label} — ${rupiah(quote.cost)}`;
+  } else {
+    if (labelEl) labelEl.textContent = "Select province";
+    document.getElementById("shippingCost").textContent = "Select province";
+    document.getElementById("checkoutTotal").textContent = rupiah(sub);
+    if (quoteEl) quoteEl.textContent = "Select your destination province to calculate national J&T / JNE rate.";
+  }
+}
+
 function renderCheckout() {
   const formEl = document.getElementById("checkoutForm");
   const stepEl = document.getElementById("paymentStep");
@@ -603,10 +720,8 @@ function renderCheckout() {
   if (titleEl) titleEl.textContent = "COMPLETE YOUR ORDER";
   if (eyebrowEl) eyebrowEl.innerHTML = "<span></span> SECURE CHECKOUT";
 
+  populateProvinces();
   populatePaymentMethods();
-
-  const sub = cart.reduce((a, l) => a + (cartProduct(l)?.price || 0) * l.qty, 0);
-  const ship = shippingValue();
 
   document.getElementById("checkoutLines").innerHTML = cart.map(l => {
     const p = cartProduct(l);
@@ -618,9 +733,9 @@ function renderCheckout() {
     ` : "";
   }).join("");
 
+  const sub = cart.reduce((a, l) => a + (cartProduct(l)?.price || 0) * l.qty, 0);
   document.getElementById("checkoutSubtotal").textContent = rupiah(sub);
-  document.getElementById("shippingCost").textContent = rupiah(ship);
-  document.getElementById("checkoutTotal").textContent = rupiah(sub + ship);
+  updateCheckoutTotals();
 }
 
 function showManualPayment(result, customer, orderedItems) {
@@ -635,7 +750,7 @@ function showManualPayment(result, customer, orderedItems) {
 
   const orderCode = result.order_code || "-";
   const totalAmount = Number(result.total || 0);
-  const chosenMethod = customer.payment_method || "QRIS";
+  const chosenMethod = customer.payment_method || "BANK_TRANSFER";
   const mp = cfg?.MANUAL_PAYMENT || {};
 
   document.getElementById("payOrderCode").textContent = orderCode;
@@ -726,7 +841,9 @@ function showManualPayment(result, customer, orderedItems) {
     `Halo Tn.Imgne, saya ingin konfirmasi pembayaran pesanan:`,
     `Order Code: ${orderCode}`,
     `Nama: ${customer.customer_name}`,
-    `Metode: ${methodText}`,
+    `Tujuan: ${customer.city}, ${customer.province} ${customer.postal_code}`,
+    `Pengiriman: ${result.shipping_method || "-"} (${rupiah(result.shipping_cost || 0)})`,
+    `Metode Bayar: ${methodText}`,
     `Total: ${rupiah(totalAmount)}`,
     `Item:\n${itemLines}`,
     `Berikut saya lampirkan bukti pembayarannya.`
@@ -740,7 +857,12 @@ function showManualPayment(result, customer, orderedItems) {
   document.getElementById("paymentDoneButton").onclick = closeAll;
 }
 
-document.getElementById("shipping")?.addEventListener("change", renderCheckout);
+["province", "courier", "service"].forEach(id => {
+  document.getElementById(id)?.addEventListener("change", updateCheckoutTotals);
+});
+["city", "postal_code"].forEach(id => {
+  document.getElementById(id)?.addEventListener("input", updateCheckoutTotals);
+});
 
 document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   e.preventDefault();
@@ -750,16 +872,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
 
   const form = Object.fromEntries(new FormData(e.target));
   const btn = document.getElementById("payButton");
-  const orderedItems = cart.map(l => {
-    const p = cartProduct(l);
-    return {
-      product_id: l.id,
-      name: p?.name || "Item",
-      quantity: l.qty,
-      size: l.size,
-      color: l.color
-    };
-  });
+  const orderedItems = getCheckoutShippingItems();
 
   btn.disabled = true;
   btn.textContent = "CREATING ORDER...";
@@ -771,15 +884,17 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        customer: form,
+        customer: {
+          ...form,
+          service: form.service || document.getElementById("service")?.value || "REGULER"
+        },
         items: orderedItems.map(x => ({
           product_id: x.product_id,
           quantity: x.quantity,
           size: x.size,
           color: x.color
         })),
-        shipping_cost: shippingValue(),
-        payment_method: form.payment_method || "QRIS"
+        payment_method: form.payment_method || "BANK_TRANSFER"
       })
     });
 

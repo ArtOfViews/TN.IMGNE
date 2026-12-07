@@ -730,7 +730,8 @@ function renderOrders() {
             <td>
               ${esc(order.customer_name)}<br>
               ${esc(order.email)}<br>
-              <small>${esc(order.phone)} · ${esc(order.city || "")}</small>
+              <small>${esc(order.phone)} · ${esc(order.city || "")} ${esc(order.postal_code || "")}</small><br>
+              <small>${esc(order.shipping_method || "")} · Rp${Number(order.shipping_cost || 0).toLocaleString("id-ID")}</small>
             </td>
 
             <td>Rp${Number(order.total).toLocaleString("id-ID")}</td>

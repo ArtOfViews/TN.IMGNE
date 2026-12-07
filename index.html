@@ -81,8 +81,8 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261207-1" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="styles.css?v=20261207-1"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261207-2" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261207-2"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
@@ -251,15 +251,33 @@
       <div class="checkout-grid">
         <div class="checkout-fields">
           <h4>CONTACT &amp; DELIVERY</h4>
+          <p class="shipping-origin">Shipped from: Kec. Kota Timur, Kota Gorontalo, Gorontalo</p>
           <label>Full name<input name="customer_name" required autocomplete="name"></label>
           <label>Email<input name="email" type="email" required autocomplete="email"></label>
           <label>WhatsApp / Phone<input name="phone" required autocomplete="tel"></label>
-          <label>Full shipping address<textarea name="address" required rows="3" autocomplete="street-address"></textarea></label>
+          <label>Province<select name="province" id="province" required><option value="">Select province...</option></select></label>
           <div class="two-fields">
-            <label>City<input name="city" required autocomplete="address-level2"></label>
-            <label>Postal code<input name="postal_code" required autocomplete="postal-code"></label>
+            <label>City / Regency<input name="city" id="city" required autocomplete="address-level2" placeholder="e.g. Kota Gorontalo, Makassar, Jakarta"></label>
+            <label>Postal code<input name="postal_code" id="postal_code" required maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" placeholder="5 digits (e.g. 96115)"></label>
           </div>
-          <label>Shipping method<select name="shipping" id="shipping"><option value="REGULAR">Regular — Rp20.000</option><option value="EXPRESS">Express — Rp35.000</option><option value="PICKUP">Self pickup — Rp0</option></select></label>
+          <label>Full shipping address<textarea name="address" required rows="3" autocomplete="street-address" placeholder="Street, District (Kecamatan), Village/Sub-district, House No."></textarea></label>
+          <div class="two-fields">
+            <label>Expedition
+              <select name="courier" id="courier">
+                <option value="JNT">J&amp;T Express</option>
+                <option value="JNE">JNE</option>
+                <option value="PICKUP">Self Pickup (Kota Gorontalo — Rp0)</option>
+              </select>
+            </label>
+            <label>Shipping service
+              <select name="service" id="service">
+                <option value="REGULER">Reguler</option>
+                <option value="EXPRESS">Express</option>
+                <option value="CARGO">Cargo (Min. 10 kg)</option>
+              </select>
+            </label>
+          </div>
+          <p class="shipping-quote" id="shippingQuote"></p>
           <label>Payment method<select name="payment_method" id="paymentMethod"><option value="BANK_TRANSFER">Bank Transfer (BCA)</option><option value="QRIS">QRIS (Scan / Save QR)</option></select></label>
           <label>Order notes<textarea name="notes" rows="2"></textarea></label>
         </div>
@@ -267,7 +285,8 @@
           <h4>ORDER SUMMARY</h4>
           <div id="checkoutLines"></div>
           <div class="summary-line"><span>Subtotal</span><b id="checkoutSubtotal">Rp0</b></div>
-          <div class="summary-line"><span>Shipping</span><b id="shippingCost">Rp20.000</b></div>
+          <div class="summary-line"><span>Est. weight</span><b id="shippingWeight">1 kg</b></div>
+          <div class="summary-line"><span>Shipping (<span id="shippingLabel">J&amp;T Reguler</span>)</span><b id="shippingCost">Rp0</b></div>
           <div class="summary-line grand-total"><span>Total</span><b id="checkoutTotal">Rp0</b></div>
           <p class="payment-note">Manual payment: after placing your order, copy our BCA account number or scan / save QRIS (if available), then confirm via WhatsApp.</p>
           <button class="acid-button full-button" type="submit" id="payButton">PLACE ORDER &amp; PAY ↗</button>
@@ -311,6 +330,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="config.js?v=20261207-1"></script>
-  <script defer src="store.js?v=20261207-1"></script>
+  <script defer src="shipping-rates.js?v=20261207-2"></script>
+  <script defer src="store.js?v=20261207-2"></script>
 </body>
 </html>

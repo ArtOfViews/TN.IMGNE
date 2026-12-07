@@ -1,11 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const crypto = require("crypto");
-
-const SHIPPING_RATES = {
-  REGULAR: 20000,
-  EXPRESS: 35000,
-  PICKUP: 0,
-};
+const { calculateShipping } = require("../shipping-rates.js");
 
 const PAYMENT_TYPES = {
   QRIS: "manual_qris",
@@ -38,6 +33,7 @@ module.exports = async (req, res) => {
       !customer?.email ||
       !customer?.phone ||
       !customer?.address ||
+      !customer?.province ||
       !customer?.city ||
       !customer?.postal_code ||
       !Array.isArray(items) ||
@@ -45,11 +41,6 @@ module.exports = async (req, res) => {
       items.length > 20
     ) {
       throw new Error("Please complete all required checkout fields");
-    }
-
-    const shipping = SHIPPING_RATES[customer.shipping];
-    if (shipping === undefined) {
-      throw new Error("Invalid shipping method");
     }
 
     const ids = [...new Set(items.map((x) => String(x.product_id)))];
@@ -101,6 +92,16 @@ module.exports = async (req, res) => {
       });
     }
 
+    const shippingQuote = calculateShipping({
+      courier: customer.courier || "JNT",
+      service: customer.service || "REGULER",
+      province: customer.province,
+      city: customer.city,
+      postal_code: customer.postal_code,
+      items: orderItems,
+    });
+
+    const shipping = shippingQuote.cost;
     const total = subtotal + shipping;
     const orderCode =
       "TN" +
@@ -108,6 +109,7 @@ module.exports = async (req, res) => {
       crypto.randomBytes(2).toString("hex").toUpperCase();
 
     const paymentType = PAYMENT_TYPES[payment_method] || "manual";
+    const fullCity = `${String(customer.city).trim()}, ${String(customer.province).trim()}`.slice(0, 100);
 
     const { error: orderErr } = await supabase
       .from("orders")
@@ -117,9 +119,9 @@ module.exports = async (req, res) => {
         email: String(customer.email).slice(0, 180),
         phone: String(customer.phone).slice(0, 40),
         address: String(customer.address).slice(0, 500),
-        city: String(customer.city).slice(0, 100),
+        city: fullCity,
         postal_code: String(customer.postal_code).slice(0, 20),
-        shipping_method: customer.shipping,
+        shipping_method: shippingQuote.methodCode.slice(0, 80),
         shipping_cost: shipping,
         notes: String(customer.notes || "").slice(0, 500),
         items: orderItems,
@@ -136,6 +138,8 @@ module.exports = async (req, res) => {
       order_code: orderCode,
       subtotal,
       shipping_cost: shipping,
+      shipping_method: shippingQuote.methodCode,
+      weight_kg: shippingQuote.weightKg,
       total,
       payment_type: paymentType,
       mode: "manual",

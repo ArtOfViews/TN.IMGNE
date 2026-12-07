@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/(styles\\.css|store\\.js|config\\.js|admin\\.css|admin\\.js)",
+      "source": "/(styles\\.css|store\\.js|config\\.js|shipping-rates\\.js|admin\\.css|admin\\.js)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
