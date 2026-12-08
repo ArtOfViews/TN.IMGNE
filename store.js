@@ -216,7 +216,7 @@ function applyLanguage(lang) {
   const titleEl = document.getElementById("checkoutTitle");
   const eyebrowEl = document.getElementById("checkoutEyebrow");
   if (titleEl) titleEl.textContent = isPaymentOpen ? tr("pay_title") : tr("checkout_title");
-  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(isPaymentOpen ? tr("pay_eyebrow") : tr("checkout_eyebrow"))}`;
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> <span class="eyebrow-text">${esc(isPaymentOpen ? tr("pay_eyebrow") : tr("checkout_eyebrow"))}</span>`;
 
   renderProducts();
   renderCart();
@@ -933,7 +933,7 @@ function renderCheckout() {
   if (formEl) formEl.hidden = false;
   if (stepEl) stepEl.hidden = true;
   if (titleEl) titleEl.textContent = tr("checkout_title");
-  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(tr("checkout_eyebrow"))}`;
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> <span class="eyebrow-text">${esc(tr("checkout_eyebrow"))}</span>`;
 
   populateProvinces();
   populatePaymentMethods();
@@ -961,7 +961,7 @@ function showManualPayment(result, customer, orderedItems) {
   if (formEl) formEl.hidden = true;
   if (stepEl) stepEl.hidden = false;
   if (titleEl) titleEl.textContent = tr("pay_title");
-  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(tr("pay_eyebrow"))}`;
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> <span class="eyebrow-text">${esc(tr("pay_eyebrow"))}</span>`;
 
   const orderCode = result.order_code || "-";
   const totalAmount = Number(result.total || 0);

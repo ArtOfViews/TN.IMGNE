@@ -53,8 +53,8 @@ button { cursor: pointer; }
   min-height: 650px; padding: 90px 5.45% 70px; display: grid; grid-template-columns: 1.05fr .95fr;
   gap: 5%; align-items: center; position: relative; overflow: hidden; background: var(--cream);
 }
-.eyebrow { margin: 0 0 25px; color: #575950; font: 10px var(--mono); letter-spacing: 1.8px; }
-.eyebrow span { display: inline-block; width: 7px; height: 7px; margin: 0 10px 1px 0; background: var(--red); }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin: 0 0 25px; color: #575950; font: 10px var(--mono); letter-spacing: 1.8px; white-space: nowrap; }
+.eyebrow > span:first-child { flex: 0 0 auto; display: inline-block; width: 7px; height: 7px; background: var(--red); }
 .intro-copy h1, .section-heading h2, .manifesto-copy h2, .closing-section h2 {
   margin: 0; font: 900 clamp(76px, 10vw, 145px)/.76 var(--display); letter-spacing: -2.8px;
   text-transform: uppercase;
@@ -358,6 +358,7 @@ button { cursor: pointer; }
   .products { grid-template-columns: 1fr; }
   .product-photo { height: 320px; }
   .intro-copy h1 { font-size: 74px; }
+  .eyebrow { font-size: 9px; letter-spacing: 1.2px; }
 }
 /* =================================
    INTRO SECTION - BRAND LOGO

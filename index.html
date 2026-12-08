@@ -35,8 +35,8 @@
     .cart-open b{color:#f0efe8;margin-left:13px}
     .menu-toggle{display:none;min-width:44px;min-height:44px;place-items:center;color:#f1f0e9;border:0;background:transparent;font-size:22px}
     .intro-section{min-height:650px;padding:90px 5.45% 70px;display:grid;grid-template-columns:1.05fr .95fr;gap:5%;align-items:center;position:relative;overflow:hidden;background:var(--cream)}
-    .eyebrow{margin:0 0 25px;color:#575950;font:10px var(--mono);letter-spacing:1.8px}
-    .eyebrow span{display:inline-block;width:7px;height:7px;margin:0 10px 1px 0;background:var(--red)}
+    .eyebrow{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:0 0 25px;color:#575950;font:10px var(--mono);letter-spacing:1.8px;white-space:nowrap}
+    .eyebrow > span:first-child{flex:0 0 auto;display:inline-block;width:7px;height:7px;background:var(--red)}
     .intro-copy h1{margin:0;font:900 clamp(76px,10vw,145px)/.76 var(--display);letter-spacing:-2.8px;text-transform:uppercase}
     .intro-copy h1 em{color:#81271f;font-style:normal}
     .intro-description{max-width:410px;margin:32px 0 28px;color:#52554c;font-size:13px;line-height:1.9}
@@ -68,12 +68,12 @@
       .ticker{padding:15px 5%;font-size:8px}
       .chat-float{right:12px;bottom:12px;padding:14px 15px;font-size:9px}
     }
-    @media (max-width:380px){.intro-copy h1{font-size:74px}}
+    @media (max-width:380px){.intro-copy h1{font-size:74px}.eyebrow{font-size:9px;letter-spacing:1.2px}}
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261208-3" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="styles.css?v=20261208-3"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261208-4" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261208-4"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
@@ -285,6 +285,6 @@
 
   <script defer src="config.js?v=20261207-1"></script>
   <script defer src="shipping-rates.js?v=20261207-2"></script>
-  <script defer src="store.js?v=20261208-3"></script>
+  <script defer src="store.js?v=20261208-4"></script>
 </body>
 </html>
