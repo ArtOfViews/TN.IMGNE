@@ -582,12 +582,19 @@ async function optimizeProductImage(file) {
   }
 }
 
+function makeUid() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 async function uploadImage(file) {
   const prepared = await optimizeProductImage(file);
   const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, "-");
 
   const path =
-    `products/${crypto.randomUUID()}-${safeName}`;
+    `products/${makeUid()}-${safeName}`;
 
   const result = await client.storage
     .from("product-images")

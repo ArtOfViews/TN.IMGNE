@@ -559,19 +559,29 @@ async function copyTextValue(value, label) {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
     } else {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
+      throw new Error("clipboard fallback");
     }
     toast(`${label} copied`);
   } catch {
-    toast("Unable to copy automatically");
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.contentEditable = "true";
+      ta.readOnly = false;
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
+      ta.style.fontSize = "16px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      document.execCommand("copy");
+      ta.remove();
+      toast(`${label} copied`);
+    } catch {
+      toast("Unable to copy automatically");
+    }
   }
 }
 

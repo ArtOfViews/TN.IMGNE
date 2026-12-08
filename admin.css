@@ -378,12 +378,16 @@ td img {
 
 .admin-image-lightbox {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 99999;
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 65px 70px;
+  padding: calc(65px + env(safe-area-inset-top)) 70px calc(65px + env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, .96);
 }
 
@@ -451,7 +455,7 @@ td img {
 
 .admin-toast {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   background: var(--acid);
@@ -461,6 +465,8 @@ td img {
   display: none;
   z-index: 100000;
   font: 10px var(--mono);
+  max-width: calc(100vw - 32px);
+  text-align: center;
 }
 
 .admin-toast.show {
@@ -493,7 +499,15 @@ td img {
   }
 
   .admin-wrap {
-    padding: 0 12px;
+    padding: 0 12px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .admin-panel input:not([type=checkbox]),
+  .admin-panel select,
+  .admin-panel textarea,
+  td input,
+  td select {
+    font-size: 16px;
   }
 
   .panel-title {
