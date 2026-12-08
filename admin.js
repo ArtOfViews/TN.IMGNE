@@ -16,6 +16,7 @@ let products = [];
 let orders = [];
 let selectedImages = [];
 let lightboxIndex = 0;
+let editingProductId = null;
 
 const $ = id => document.getElementById(id);
 
@@ -213,8 +214,10 @@ $("cancelProduct").addEventListener("click", () => {
 function closeProductForm() {
   const form = $("productForm");
 
+  editingProductId = null;
   form.hidden = true;
   form.reset();
+  form.elements.id.value = "";
 
   revokeTemporaryImages();
   selectedImages = [];
@@ -229,7 +232,9 @@ function openForm(product = null) {
   revokeTemporaryImages();
   selectedImages = [];
 
+  editingProductId = product ? product.id : null;
   form.reset();
+  form.elements.id.value = editingProductId || "";
   $("imageFiles").value = "";
 
   $("formTitle").textContent = product
@@ -611,7 +616,7 @@ $("productForm").addEventListener("submit", async event => {
 
   const form = event.target;
   const data = new FormData(form);
-  const id = data.get("id");
+  const id = editingProductId || String(data.get("id") || "").trim() || null;
 
   const button = form.querySelector('button[type="submit"]');
   const oldText = button.textContent;
@@ -675,15 +680,15 @@ $("productForm").addEventListener("submit", async event => {
     button.textContent = "SAVING PRODUCT...";
 
     const result = id
-      ? await client.from("products").update(record).eq("id", id)
-      : await client.from("products").insert(record);
+      ? await client.from("products").update(record).eq("id", id).select()
+      : await client.from("products").insert(record).select();
 
     if (result.error) {
       throw result.error;
     }
 
     notify(
-      `Product saved successfully · ${imageUrls.length} photos`
+      `${id ? "Product updated" : "New product added"} successfully · ${imageUrls.length} photos`
     );
 
     closeProductForm();
