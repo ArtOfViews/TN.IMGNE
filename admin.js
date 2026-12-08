@@ -69,7 +69,31 @@ async function init() {
   }
 }
 
-function showDashboard() {
+async function showDashboard() {
+  const email = session?.user?.email || "";
+  const idEl = $("adminIdentity");
+  if (idEl) {
+    idEl.textContent = email
+      ? `TN.IMGNE / CONTROL ROOM · ${email}`
+      : "TN.IMGNE / CONTROL ROOM";
+  }
+
+  const { data: adminRow, error: adminErr } = await client
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+
+  if (adminErr || !adminRow) {
+    await client.auth.signOut();
+    session = null;
+    $("dashboard").hidden = true;
+    $("loginPanel").hidden = false;
+    $("loginMessage").textContent =
+      `Akun ${email} tidak memiliki akses admin. Silakan login dengan officialtnimgne@gmail.com.`;
+    return;
+  }
+
   $("loginPanel").hidden = true;
   $("dashboard").hidden = false;
   loadAll();
@@ -668,7 +692,12 @@ $("productForm").addEventListener("submit", async event => {
 
   } catch (error) {
     console.error("Product save error:", error);
-    notify(error.message || "Could not save product");
+    const msg = String(error?.message || "");
+    if (msg.toLowerCase().includes("row-level security")) {
+      notify("Akses admin ditolak. Silakan Logout lalu Login ulang dengan akun admin.");
+    } else {
+      notify(msg || "Could not save product");
+    }
 
   } finally {
     button.disabled = false;
