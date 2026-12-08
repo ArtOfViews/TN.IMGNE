@@ -27,7 +27,10 @@
     .main-nav{display:flex;align-items:center;gap:46px}
     .main-nav a,.cart-open{font:10px var(--mono);letter-spacing:1.4px}
     .main-nav a{color:#c4c4ba}
-    .header-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+    .header-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+    .lang-switch{display:inline-flex;border:1px solid #4d5248;background:#222620}
+    .lang-btn{min-width:38px;min-height:44px;padding:0 10px;border:0;background:transparent;color:#d6d5cc;font:10px var(--mono);letter-spacing:1px}
+    .lang-btn.active{background:var(--acid);color:#ffffff}
     .cart-open{min-width:102px;min-height:44px;padding:12px 19px;color:#f0efe8;border:1px solid #55594f;background:transparent}
     .cart-open b{color:#f0efe8;margin-left:13px}
     .menu-toggle{display:none;min-width:44px;min-height:44px;place-items:center;color:#f1f0e9;border:0;background:transparent;font-size:22px}
@@ -42,26 +45,19 @@
     .intro-logo{display:block;width:auto;height:480px;max-width:100%;object-fit:contain;object-position:center}
     .intro-index{position:absolute;bottom:24px;left:5.45%;right:5.45%;display:flex;justify-content:space-between;color:#575950;font:9px var(--mono);letter-spacing:1.3px}
     .ticker{padding:17px 5%;overflow:hidden;white-space:nowrap;color:#d9d9ce;background:#1b1e19;border-block:1px solid #393d34;text-align:center;font:9px var(--mono);letter-spacing:2px}
-    .collections-section{padding:100px 5.45% 110px;background:#171917;color:#eeede5}
-    .collections-section .eyebrow{color:#a0a297}
-    .section-heading{display:flex;justify-content:space-between;align-items:end;gap:35px;margin-bottom:48px}
-    .section-heading h2{margin:0;font:900 clamp(68px,8vw,112px)/.78 var(--display);letter-spacing:-2.8px;text-transform:uppercase}
-    .collections-section h2 em{color:#e05344;font-style:normal}
-    .heading-note{margin:0 0 9px;color:#a0a297;font-size:12px;line-height:2}
-    .collection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    .collection-card{min-height:365px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid #41463c;background:linear-gradient(145deg,#343b30,#111410 76%)}
     .cart-drawer{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(460px,100%);transform:translateX(105%);visibility:hidden}
     .checkout-modal,.overlay{display:none}
     .chat-float{position:fixed;right:26px;bottom:22px;z-index:25;padding:19px 22px;color:#252923;background:#e8e6dc;box-shadow:0 8px 28px #0003;font:10px var(--mono);letter-spacing:1px}
     @media (max-width:1024px){.intro-logo{height:400px}}
-    @media (max-width:1000px){.site-header,.intro-section,.collections-section{padding-inline:4%}}
+    @media (max-width:1000px){.site-header,.intro-section{padding-inline:4%}}
     @media (max-width:680px){
       .top-strip{height:12px;border-bottom-width:3px}
       .site-header{height:72px;padding-inline:5%;grid-template-columns:1fr auto}
       .brand-logo{width:78px;height:67px;max-width:82px}
       .main-nav{display:none}
-      .header-actions{grid-column:2;grid-row:1}
-      .cart-open{min-width:auto;min-height:44px;padding:11px 13px}
+      .header-actions{grid-column:2;grid-row:1;gap:8px}
+      .lang-btn{min-width:34px;padding:0 8px;font-size:9px}
+      .cart-open{min-width:auto;min-height:44px;padding:11px 12px}
       .menu-toggle{display:grid}
       .intro-section{display:block;min-height:0;padding:65px 5% 75px}
       .intro-copy h1{font-size:clamp(78px,19vw,112px);letter-spacing:-2px}
@@ -70,20 +66,14 @@
       .intro-logo{height:320px;width:auto;max-width:100%}
       .intro-index{left:5%;right:5%;bottom:22px;font-size:7px}
       .ticker{padding:15px 5%;font-size:8px}
-      .collections-section{padding:72px 5% 78px}
-      .section-heading{display:block;margin-bottom:34px}
-      .section-heading h2{font-size:clamp(65px,15vw,86px)}
-      .heading-note{margin-top:22px}
-      .collection-grid{grid-template-columns:1fr;gap:13px}
-      .collection-card{min-height:300px}
       .chat-float{right:12px;bottom:12px;padding:14px 15px;font-size:9px}
     }
     @media (max-width:380px){.intro-copy h1{font-size:74px}}
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400&family=Manrope:wght@400;700&display=optional" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261208-2" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="styles.css?v=20261208-2"></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261208-3" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="styles.css?v=20261208-3"></noscript>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
@@ -94,13 +84,16 @@
     </a>
 
     <nav class="main-nav" id="nav" aria-label="Main navigation">
-      <a href="#shop">SHOP</a>
-      <a href="#collections">COLLECTIONS</a>
-      <a href="#manifesto">MANIFESTO</a>
+      <a href="#shop" data-i18n="nav_shop">SHOP</a>
+      <a href="#manifesto" data-i18n="nav_manifesto">MANIFESTO</a>
     </nav>
 
     <div class="header-actions">
-      <button class="cart-open" id="openCart" type="button" aria-expanded="false" aria-controls="cartDrawer">BAG <b id="cartCount">0</b></button>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button type="button" class="lang-btn" data-lang="id" aria-pressed="false">ID</button>
+        <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+      </div>
+      <button class="cart-open" id="openCart" type="button" aria-expanded="false" aria-controls="cartDrawer"><span data-i18n="bag_label">BAG</span> <b id="cartCount">0</b></button>
       <button class="menu-toggle" id="hamb" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">☰</button>
     </div>
   </header>
@@ -108,10 +101,10 @@
   <main>
     <section class="intro-section" id="home">
       <div class="intro-copy">
-        <p class="eyebrow"><span></span> INDEPENDENT GOODS / INDONESIA</p>
-        <h1>MADE FOR<br><em>THE RESTLESS.</em></h1>
-        <p class="intro-description">Independent graphic goods for people who move to their own frequency. Small runs, strong ideas, no ordinary uniform.</p>
-        <a class="dark-button" href="#shop">EXPLORE THE GOODS <span>↘</span></a>
+        <p class="eyebrow"><span></span> <span class="eyebrow-text" data-i18n="hero_eyebrow">INDEPENDENT GOODS / INDONESIA</span></p>
+        <h1 data-i18n-html="hero_title">MADE FOR<br><em>THE RESTLESS.</em></h1>
+        <p class="intro-description" data-i18n="hero_desc">Independent graphic goods for people who move to their own frequency. Small runs, strong ideas, no ordinary uniform.</p>
+        <a class="dark-button" href="#shop"><span data-i18n="hero_cta">EXPLORE THE GOODS</span> <span>↘</span></a>
       </div>
     <div class="intro-art">
       <img
@@ -126,92 +119,52 @@
       decoding="async"
       >
       </div>
-      <div class="intro-index"><span>01 — INDEPENDENT BY NATURE</span><span>SCROLL TO DISCOVER ↓</span></div>
+      <div class="intro-index"><span data-i18n="hero_index_left">01 — INDEPENDENT BY NATURE</span><span data-i18n="hero_index_right">SCROLL TO DISCOVER ↓</span></div>
     </section>
 
-    <div class="ticker">INDEPENDENT BY NATURE&nbsp; ✳ &nbsp;DESIGNED TO DISRUPT&nbsp; ✳ &nbsp;MADE TO BE COLLECTED&nbsp; ✳ &nbsp;TN.IMGNE&nbsp; ✳</div>
-
-    <section class="collections-section" id="collections">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow"><span></span> 01 — CURATED UNIVERSES</p>
-          <h2>SELECT YOUR<br><em>DISORDER.</em></h2>
-        </div>
-        <p class="heading-note">Different expressions.<br>One independent spirit.</p>
-      </div>
-
-      <div class="collection-grid">
-        <a class="collection-card collection-industrial" href="#shop" data-collection="System Failure">
-          <span class="collection-number">COL. 001 / POWER &amp; POLICY</span>
-          <span class="collection-graphic graphic-system" aria-hidden="true">FAIL</span>
-          <div class="collection-body">
-            <strong>SYSTEM<br>FAILURE</strong>
-            <p class="collection-desc">Social unrest, power structures, broken policies, and systemic injustice.</p>
-          </div>
-          <span class="collection-meta">SOCIETY / POLITICS / INJUSTICE ↗</span>
-        </a>
-        <a class="collection-card collection-chaos" href="#shop" data-collection="Earth in Distress">
-          <span class="collection-number">COL. 002 / PLANET &amp; GREED</span>
-          <span class="collection-graphic graphic-earth" aria-hidden="true">SOS</span>
-          <div class="collection-body">
-            <strong>EARTH IN<br>DISTRESS</strong>
-            <p class="collection-desc">Ecological collapse, exploited nature, scarred earth, and human greed.</p>
-          </div>
-          <span class="collection-meta">ECOLOGY / EXPLOITATION / GREED ↗</span>
-        </a>
-        <a class="collection-card collection-underground" href="#shop" data-collection="Human Condition">
-          <span class="collection-number">COL. 003 / MIND &amp; CONFLICT</span>
-          <span class="collection-graphic graphic-human" aria-hidden="true">VOID</span>
-          <div class="collection-body">
-            <strong>HUMAN<br>CONDITION</strong>
-            <p class="collection-desc">Mental static, fragile existence, quiet anxiety, and inner conflict.</p>
-          </div>
-          <span class="collection-meta">MENTAL / EXISTENCE / ANXIETY ↗</span>
-        </a>
-      </div>
-    </section>
+    <div class="ticker" data-i18n="ticker_text">INDEPENDENT BY NATURE · DESIGNED TO DISRUPT · MADE TO BE COLLECTED · TN.IMGNE ·</div>
 
     <section class="shop-section" id="shop">
       <div class="section-heading shop-heading">
         <div>
-          <p class="eyebrow"><span></span> 02 — CURRENT INVENTORY</p>
-          <h2>FRESH FROM<br><em>THE WORKSHOP.</em></h2>
+          <p class="eyebrow"><span></span> <span class="eyebrow-text" data-i18n="shop_eyebrow">01 — CURRENT INVENTORY</span></p>
+          <h2 data-i18n-html="shop_title">FRESH FROM<br><em>THE WORKSHOP.</em></h2>
         </div>
-        <p class="heading-note">Small runs. Strong ideas.<br>Find your next uniform.</p>
+        <p class="heading-note" data-i18n-html="shop_note">Small runs. Strong ideas.<br>Find your next uniform.</p>
       </div>
 
       <div class="shop-toolbar">
         <div class="filters" id="filters" role="group" aria-label="Filter products">
-          <button class="filter active" type="button" data-filter="All" aria-pressed="true">ALL GOODS</button>
+          <button class="filter active" type="button" data-filter="All" aria-pressed="true" data-i18n="filter_all">ALL GOODS</button>
           <button class="filter" type="button" data-filter="System Failure" aria-pressed="false">SYSTEM FAILURE</button>
           <button class="filter" type="button" data-filter="Earth in Distress" aria-pressed="false">EARTH IN DISTRESS</button>
           <button class="filter" type="button" data-filter="Human Condition" aria-pressed="false">HUMAN CONDITION</button>
           <button class="filter" type="button" data-filter="Daily Uniform" aria-pressed="false">DAILY UNIFORM</button>
         </div>
-        <span class="sort-label">LATEST DROP ↓</span>
+        <span class="sort-label" data-i18n="latest_drop">LATEST DROP ↓</span>
       </div>
 
       <div class="products" id="products">
-        <p class="loading">Loading inventory...</p>
+        <p class="loading" data-i18n="loading_inventory">Loading inventory...</p>
       </div>
     </section>
 
     <section class="manifesto-section" id="manifesto">
       <div class="manifesto-symbol">Tn<span>.</span></div>
       <div class="manifesto-copy">
-        <p class="eyebrow"><span></span> 03 — A SHORT MANIFESTO</p>
-        <h2>WE MAKE THINGS<br>THAT <em>MEAN SOMETHING.</em></h2>
-        <p>Tn.Imgne is an independent outlet for graphic expression — where street culture, music, art and everyday objects collide. Made for people who choose their own frequency.</p>
+        <p class="eyebrow"><span></span> <span class="eyebrow-text" data-i18n="manifesto_eyebrow">02 — A SHORT MANIFESTO</span></p>
+        <h2 data-i18n-html="manifesto_title">WE MAKE THINGS<br>THAT <em>MEAN SOMETHING.</em></h2>
+        <p data-i18n="manifesto_desc">Tn.Imgne is an independent outlet for graphic expression — where street culture, music, art and everyday objects collide. Made for people who choose their own frequency.</p>
       </div>
       <span class="manifesto-background" aria-hidden="true">NOISE</span>
     </section>
 
     <section class="closing-section">
       <div>
-        <p class="eyebrow"><span></span> 04 — STAY IN THE LOOP</p>
-        <h2>DON'T MISS<br>THE NEXT <em>DROP.</em></h2>
+        <p class="eyebrow"><span></span> <span class="eyebrow-text" data-i18n="closing_eyebrow">03 — STAY IN THE LOOP</span></p>
+        <h2 data-i18n-html="closing_title">DON'T MISS<br>THE NEXT <em>DROP.</em></h2>
       </div>
-      <a class="dark-button" id="igLink" href="#" target="_blank" rel="noopener">FOLLOW THE TRANSMISSION <span>↗</span></a>
+      <a class="dark-button" id="igLink" href="#" target="_blank" rel="noopener"><span data-i18n="closing_cta">FOLLOW THE TRANSMISSION</span> <span>↗</span></a>
     </section>
   </main>
 
@@ -220,26 +173,26 @@
       <img class="brand-logo footer-logo" src="images/tn-imgne-logo.png?v=2" alt="Tn.Imgne logo" width="82" height="70" loading="lazy">
     </a>
     <div class="footer-links">
-      <a href="#shop">SHOP</a>
-      <a href="#collections">COLLECTIONS</a>
+      <a href="#shop" data-i18n="nav_shop">SHOP</a>
+      <a href="#manifesto" data-i18n="nav_manifesto">MANIFESTO</a>
       <a href="admin.html">ADMIN</a>
       <a id="footerIg" href="#" target="_blank" rel="noopener">INSTAGRAM ↗</a>
       <a id="footerEmail" href="mailto:officialtnimgne@gmail.com">OFFICIALTNIMGNE@GMAIL.COM ↗</a>
     </div>
-    <small>© 2026 TN.IMGNE — INDEPENDENT GOODS DIVISION</small>
+    <small data-i18n="footer_copy">© 2026 TN.IMGNE — INDEPENDENT GOODS DIVISION</small>
   </footer>
 
   <div class="overlay" id="overlay"></div>
   <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag" aria-hidden="true">
     <div class="drawer-heading">
-      <h3>YOUR BAG <span id="drawerCount">0</span></h3>
+      <h3><span data-i18n="your_bag">YOUR BAG</span> <span id="drawerCount">0</span></h3>
       <button class="close-button" data-close type="button" aria-label="Close bag">×</button>
     </div>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-bottom">
-      <div class="cart-total"><span>SUBTOTAL</span><b id="cartSubtotal">Rp0</b></div>
-      <button class="acid-button full-button" id="checkoutStart" type="button">PROCEED TO CHECKOUT ↗</button>
-      <small>Shipping calculated at checkout.</small>
+      <div class="cart-total"><span data-i18n="subtotal_label">SUBTOTAL</span><b id="cartSubtotal">Rp0</b></div>
+      <button class="acid-button full-button" id="checkoutStart" type="button" data-i18n="proceed_checkout">PROCEED TO CHECKOUT ↗</button>
+      <small data-i18n="shipping_calc_note">Shipping calculated at checkout.</small>
     </div>
   </aside>
 
@@ -251,26 +204,26 @@
     <form id="checkoutForm">
       <div class="checkout-grid">
         <div class="checkout-fields">
-          <h4>CONTACT &amp; DELIVERY</h4>
-          <p class="shipping-origin">Shipped from: Kec. Kota Timur, Kota Gorontalo, Gorontalo</p>
-          <label>Full name<input name="customer_name" required autocomplete="name"></label>
+          <h4 data-i18n="contact_delivery">CONTACT &amp; DELIVERY</h4>
+          <p class="shipping-origin" data-i18n="shipped_from">Shipped from: Kec. Kota Timur, Kota Gorontalo, Gorontalo</p>
+          <label><span data-i18n="field_name">Full name</span><input name="customer_name" required autocomplete="name"></label>
           <label>Email<input name="email" type="email" required autocomplete="email"></label>
-          <label>WhatsApp / Phone<input name="phone" required autocomplete="tel"></label>
-          <label>Province<select name="province" id="province" required><option value="">Select province...</option></select></label>
+          <label><span data-i18n="field_phone">WhatsApp / Phone</span><input name="phone" required autocomplete="tel"></label>
+          <label><span data-i18n="field_province">Province</span><select name="province" id="province" required><option value="" data-i18n="select_province">Select province...</option></select></label>
           <div class="two-fields">
-            <label>City / Regency<input name="city" id="city" required autocomplete="address-level2" placeholder="e.g. Kota Gorontalo, Makassar, Jakarta"></label>
-            <label>Postal code<input name="postal_code" id="postal_code" required maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" placeholder="5 digits (e.g. 96115)"></label>
+            <label><span data-i18n="field_city">City / Regency</span><input name="city" id="city" required autocomplete="address-level2" placeholder="e.g. Kota Gorontalo, Makassar, Jakarta"></label>
+            <label><span data-i18n="field_postal">Postal code</span><input name="postal_code" id="postal_code" required maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" placeholder="5 digits (e.g. 96115)"></label>
           </div>
-          <label>Full shipping address<textarea name="address" required rows="3" autocomplete="street-address" placeholder="Street, District (Kecamatan), Village/Sub-district, House No."></textarea></label>
+          <label><span data-i18n="field_address">Full shipping address</span><textarea name="address" required rows="3" autocomplete="street-address" placeholder="Street, District (Kecamatan), Village/Sub-district, House No."></textarea></label>
           <div class="two-fields">
-            <label>Expedition
+            <label><span data-i18n="field_expedition">Expedition</span>
               <select name="courier" id="courier">
                 <option value="JNT">J&amp;T Express</option>
                 <option value="JNE">JNE</option>
                 <option value="PICKUP">Self Pickup (Kota Gorontalo — Rp0)</option>
               </select>
             </label>
-            <label>Shipping service
+            <label><span data-i18n="field_service">Shipping service</span>
               <select name="service" id="service">
                 <option value="REGULER">Reguler</option>
                 <option value="EXPRESS">Express</option>
@@ -279,18 +232,18 @@
             </label>
           </div>
           <p class="shipping-quote" id="shippingQuote"></p>
-          <label>Payment method<select name="payment_method" id="paymentMethod"><option value="BANK_TRANSFER">Bank Transfer (BCA)</option><option value="QRIS">QRIS (Scan / Save QR)</option></select></label>
-          <label>Order notes<textarea name="notes" rows="2"></textarea></label>
+          <label><span data-i18n="field_payment">Payment method</span><select name="payment_method" id="paymentMethod"><option value="BANK_TRANSFER">Bank Transfer (BCA)</option><option value="QRIS">QRIS (Scan / Save QR)</option></select></label>
+          <label><span data-i18n="field_notes">Order notes</span><textarea name="notes" rows="2"></textarea></label>
         </div>
         <div class="order-summary">
-          <h4>ORDER SUMMARY</h4>
+          <h4 data-i18n="order_summary">ORDER SUMMARY</h4>
           <div id="checkoutLines"></div>
-          <div class="summary-line"><span>Subtotal</span><b id="checkoutSubtotal">Rp0</b></div>
-          <div class="summary-line"><span>Est. weight</span><b id="shippingWeight">1 kg</b></div>
-          <div class="summary-line"><span>Shipping (<span id="shippingLabel">J&amp;T Reguler</span>)</span><b id="shippingCost">Rp0</b></div>
-          <div class="summary-line grand-total"><span>Total</span><b id="checkoutTotal">Rp0</b></div>
-          <p class="payment-note">Manual payment: after placing your order, copy our BCA account number or scan / save QRIS (if available), then confirm via WhatsApp.</p>
-          <button class="acid-button full-button" type="submit" id="payButton">PLACE ORDER &amp; PAY ↗</button>
+          <div class="summary-line"><span data-i18n="subtotal_word">Subtotal</span><b id="checkoutSubtotal">Rp0</b></div>
+          <div class="summary-line"><span data-i18n="weight_word">Est. weight</span><b id="shippingWeight">1 kg</b></div>
+          <div class="summary-line"><span><span data-i18n="shipping_word">Shipping</span> (<span id="shippingLabel">J&amp;T Reguler</span>)</span><b id="shippingCost">Rp0</b></div>
+          <div class="summary-line grand-total"><span data-i18n="total_word">Total</span><b id="checkoutTotal">Rp0</b></div>
+          <p class="payment-note" data-i18n="manual_payment_note">Manual payment: after placing your order, copy our BCA account number or scan / save QRIS (if available), then confirm via WhatsApp.</p>
+          <button class="acid-button full-button" type="submit" id="payButton" data-i18n="place_order_btn">PLACE ORDER &amp; PAY ↗</button>
         </div>
       </div>
     </form>
@@ -298,40 +251,40 @@
     <div id="paymentStep" class="payment-step" hidden>
       <div class="payment-summary-bar">
         <div>
-          <small>ORDER CODE</small>
+          <small data-i18n="order_code_label">ORDER CODE</small>
           <div class="payment-copy-row">
             <b id="payOrderCode">-</b>
-            <button type="button" class="copy-chip" id="copyOrderCode">COPY</button>
+            <button type="button" class="copy-chip" id="copyOrderCode" data-i18n="copy_btn">COPY</button>
           </div>
         </div>
         <div>
-          <small>TOTAL PAYMENT</small>
+          <small data-i18n="total_payment_label">TOTAL PAYMENT</small>
           <div class="payment-copy-row">
             <b id="payTotalAmount">Rp0</b>
-            <button type="button" class="copy-chip" id="copyTotalAmount">COPY</button>
+            <button type="button" class="copy-chip" id="copyTotalAmount" data-i18n="copy_btn">COPY</button>
           </div>
         </div>
       </div>
 
-      <p class="payment-note" id="paymentInstructionNote">Transfer the exact total using one of the payment methods below, then confirm via WhatsApp.</p>
+      <p class="payment-note" id="paymentInstructionNote" data-i18n="payment_instruction_note">Transfer the exact total using one of the payment methods below, then confirm via WhatsApp.</p>
 
       <div id="paymentChannels" class="payment-channels"></div>
 
       <div class="payment-actions">
-        <a class="acid-button full-button" id="confirmWaButton" href="#" target="_blank" rel="noopener">CONFIRM PAYMENT VIA WHATSAPP ↗</a>
-        <button class="outline-btn full-button" type="button" id="paymentDoneButton">BACK TO STORE</button>
+        <a class="acid-button full-button" id="confirmWaButton" href="#" target="_blank" rel="noopener" data-i18n="confirm_wa_btn">CONFIRM PAYMENT VIA WHATSAPP ↗</a>
+        <button class="outline-btn full-button" type="button" id="paymentDoneButton" data-i18n="back_store_btn">BACK TO STORE</button>
       </div>
     </div>
   </section>
 
   <aside aria-label="Customer support">
-    <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener">CHAT WITH US ↗</a>
+    <a class="chat-float" id="chatFloat" href="#" target="_blank" rel="noopener" data-i18n="chat_us">CHAT WITH US ↗</a>
   </aside>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="config.js?v=20261207-1"></script>
   <script defer src="shipping-rates.js?v=20261207-2"></script>
-  <script defer src="store.js?v=20261208-2"></script>
+  <script defer src="store.js?v=20261208-3"></script>
 </body>
 </html>

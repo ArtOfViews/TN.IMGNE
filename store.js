@@ -20,6 +20,210 @@ let cart = [];
 let activeFilter = "All";
 let activeProduct = null;
 let activePhoto = 0;
+let currentLang = (() => {
+  try {
+    const saved = localStorage.getItem("tn_lang");
+    return saved === "id" ? "id" : "en";
+  } catch {
+    return "en";
+  }
+})();
+
+const I18N = {
+  en: {
+    nav_shop: "SHOP",
+    nav_manifesto: "MANIFESTO",
+    bag_label: "BAG",
+    hero_eyebrow: "INDEPENDENT GOODS / INDONESIA",
+    hero_title: "MADE FOR<br><em>THE RESTLESS.</em>",
+    hero_desc: "Independent graphic goods for people who move to their own frequency. Small runs, strong ideas, no ordinary uniform.",
+    hero_cta: "EXPLORE THE GOODS",
+    hero_index_left: "01 — INDEPENDENT BY NATURE",
+    hero_index_right: "SCROLL TO DISCOVER ↓",
+    ticker_text: "INDEPENDENT BY NATURE · DESIGNED TO DISRUPT · MADE TO BE COLLECTED · TN.IMGNE ·",
+    shop_eyebrow: "01 — CURRENT INVENTORY",
+    shop_title: "FRESH FROM<br><em>THE WORKSHOP.</em>",
+    shop_note: "Small runs. Strong ideas.<br>Find your next uniform.",
+    filter_all: "ALL GOODS",
+    latest_drop: "LATEST DROP ↓",
+    loading_inventory: "Loading inventory...",
+    empty_inventory: "No products in this category yet.",
+    view_product: "VIEW PRODUCT ↗",
+    add_to_bag: "ADD TO BAG +",
+    out_of_stock: "OUT OF STOCK",
+    share_product: "SHARE ↗",
+    added_toast: "Added to your bag",
+    out_stock_toast: "Product is out of stock",
+    empty_bag_toast: "Your bag is empty",
+    copied_toast: "copied",
+    link_copied_toast: "Product link copied",
+    order_saved_toast: "Order saved — complete payment below",
+    creating_order: "CREATING ORDER...",
+    manifesto_eyebrow: "02 — A SHORT MANIFESTO",
+    manifesto_title: "WE MAKE THINGS<br>THAT <em>MEAN SOMETHING.</em>",
+    manifesto_desc: "Tn.Imgne is an independent outlet for graphic expression — where street culture, music, art and everyday objects collide. Made for people who choose their own frequency.",
+    closing_eyebrow: "03 — STAY IN THE LOOP",
+    closing_title: "DON'T MISS<br>THE NEXT <em>DROP.</em>",
+    closing_cta: "FOLLOW THE TRANSMISSION",
+    footer_copy: "© 2026 TN.IMGNE — INDEPENDENT GOODS DIVISION",
+    your_bag: "YOUR BAG",
+    empty_bag_text: "Your bag is empty.",
+    subtotal_label: "SUBTOTAL",
+    proceed_checkout: "PROCEED TO CHECKOUT ↗",
+    shipping_calc_note: "Shipping calculated at checkout.",
+    checkout_eyebrow: "SECURE CHECKOUT",
+    checkout_title: "COMPLETE YOUR ORDER",
+    pay_eyebrow: "ORDER CREATED · MANUAL PAYMENT",
+    pay_title: "COMPLETE YOUR PAYMENT",
+    contact_delivery: "CONTACT & DELIVERY",
+    shipped_from: "Shipped from: Kec. Kota Timur, Kota Gorontalo, Gorontalo",
+    field_name: "Full name",
+    field_phone: "WhatsApp / Phone",
+    field_province: "Province",
+    select_province: "Select province...",
+    field_city: "City / Regency",
+    field_postal: "Postal code",
+    field_address: "Full shipping address",
+    field_expedition: "Expedition",
+    field_service: "Shipping service",
+    field_payment: "Payment method",
+    field_notes: "Order notes",
+    order_summary: "ORDER SUMMARY",
+    subtotal_word: "Subtotal",
+    weight_word: "Est. weight",
+    shipping_word: "Shipping",
+    total_word: "Total",
+    select_province_short: "Select province",
+    select_province_quote: "Select your destination province to calculate national J&T / JNE rate.",
+    manual_payment_note: "Manual payment: after placing your order, copy our BCA account number or scan / save QRIS (if available), then confirm via WhatsApp.",
+    place_order_btn: "PLACE ORDER & PAY ↗",
+    order_code_label: "ORDER CODE",
+    copy_btn: "COPY",
+    total_payment_label: "TOTAL PAYMENT",
+    payment_instruction_note: "Transfer the exact total using one of the payment methods below, then confirm via WhatsApp.",
+    confirm_wa_btn: "CONFIRM PAYMENT VIA WHATSAPP ↗",
+    back_store_btn: "BACK TO STORE",
+    chat_us: "CHAT WITH US ↗",
+    copy_account_btn: "COPY NO. REKENING",
+    save_qris_btn: "SAVE / DOWNLOAD QRIS ↓"
+  },
+  id: {
+    nav_shop: "KATALOG",
+    nav_manifesto: "MANIFESTO",
+    bag_label: "TAS",
+    hero_eyebrow: "PRODUK INDEPENDEN / INDONESIA",
+    hero_title: "DIBUAT UNTUK<br><em>YANG TAK MAU DIAM.</em>",
+    hero_desc: "Karya grafis independen bagi mereka yang bergerak di frekuensinya sendiri. Produksi terbatas, ide kuat, bukan seragam biasa.",
+    hero_cta: "JELAJAHI PRODUK",
+    hero_index_left: "01 — INDEPENDEN SECARA ALAMI",
+    hero_index_right: "GULIR KE BAWAH ↓",
+    ticker_text: "INDEPENDEN SECARA ALAMI · DIRANCANG MENGGUGAT · LAYAK DIKOLEKSI · TN.IMGNE ·",
+    shop_eyebrow: "01 — KATALOG TERBARU",
+    shop_title: "BARU DARI<br><em>WORKSHOP KAMI.</em>",
+    shop_note: "Produksi terbatas. Ide kuat.<br>Temukan seragam barumu.",
+    filter_all: "SEMUA PRODUK",
+    latest_drop: "RILIS TERBARU ↓",
+    loading_inventory: "Memuat katalog...",
+    empty_inventory: "Belum ada produk di kategori ini.",
+    view_product: "LIHAT PRODUK ↗",
+    add_to_bag: "TAMBAH KE TAS +",
+    out_of_stock: "STOK HABIS",
+    share_product: "BAGIKAN ↗",
+    added_toast: "Ditambahkan ke tas",
+    out_stock_toast: "Stok produk habis",
+    empty_bag_toast: "Tas belanja masih kosong",
+    copied_toast: "berhasil disalin",
+    link_copied_toast: "Link produk disalin",
+    order_saved_toast: "Pesanan tersimpan — lanjutkan pembayaran di bawah",
+    creating_order: "MEMBUAT PESANAN...",
+    manifesto_eyebrow: "02 — MANIFESTO SINGKAT",
+    manifesto_title: "KAMI MEMBUAT KARYA<br>YANG <em>BERMAKNA.</em>",
+    manifesto_desc: "Tn.Imgne adalah ruang ekspresi grafis independen — tempat budaya jalanan, musik, seni, dan benda sehari-hari bertemu. Dibuat untuk mereka yang memilih frekuensinya sendiri.",
+    closing_eyebrow: "03 — TETAP TERHUBUNG",
+    closing_title: "JANGAN LEWATKAN<br>RILIS <em>BERIKUTNYA.</em>",
+    closing_cta: "IKUTI TRANSMISI",
+    footer_copy: "© 2026 TN.IMGNE — DIVISI PRODUK INDEPENDEN",
+    your_bag: "TAS BELANJA",
+    empty_bag_text: "Tas belanja masih kosong.",
+    subtotal_label: "SUBTOTAL",
+    proceed_checkout: "LANJUT CHECKOUT ↗",
+    shipping_calc_note: "Ongkos kirim dihitung saat checkout.",
+    checkout_eyebrow: "CHECKOUT AMAN",
+    checkout_title: "LENGKAPI PESANAN",
+    pay_eyebrow: "PESANAN TERSIMPAN · BAYAR MANUAL",
+    pay_title: "SELESAIKAN PEMBAYARAN",
+    contact_delivery: "KONTAK & PENGIRIMAN",
+    shipped_from: "Dikirim dari: Kec. Kota Timur, Kota Gorontalo, Gorontalo",
+    field_name: "Nama lengkap",
+    field_phone: "WhatsApp / No. HP",
+    field_province: "Provinsi",
+    select_province: "Pilih provinsi...",
+    field_city: "Kota / Kabupaten",
+    field_postal: "Kode pos",
+    field_address: "Alamat lengkap pengiriman",
+    field_expedition: "Ekspedisi",
+    field_service: "Layanan kirim",
+    field_payment: "Metode pembayaran",
+    field_notes: "Catatan pesanan",
+    order_summary: "RINGKASAN PESANAN",
+    subtotal_word: "Subtotal",
+    weight_word: "Estimasi berat",
+    shipping_word: "Ongkir",
+    total_word: "Total",
+    select_province_short: "Pilih provinsi",
+    select_province_quote: "Pilih provinsi tujuan untuk menghitung ongkir nasional J&T / JNE.",
+    manual_payment_note: "Pembayaran manual: setelah pesan, salin nomor rekening BCA kami atau scan/simpan QRIS (jika tersedia), lalu konfirmasi via WhatsApp.",
+    place_order_btn: "BUAT PESANAN & BAYAR ↗",
+    order_code_label: "KODE ORDER",
+    copy_btn: "SALIN",
+    total_payment_label: "TOTAL BAYAR",
+    payment_instruction_note: "Transfer sesuai total di atas melalui metode berikut, lalu konfirmasi lewat WhatsApp.",
+    confirm_wa_btn: "KONFIRMASI PEMBAYARAN VIA WHATSAPP ↗",
+    back_store_btn: "KEMBALI KE TOKO",
+    chat_us: "CHAT KAMI ↗",
+    copy_account_btn: "SALIN NO. REKENING",
+    save_qris_btn: "SIMPAN / UNDUH QRIS ↓"
+  }
+};
+
+const tr = key => I18N[currentLang]?.[key] || I18N.en[key] || key;
+
+function applyLanguage(lang) {
+  currentLang = lang === "id" ? "id" : "en";
+  try {
+    localStorage.setItem("tn_lang", currentLang);
+  } catch {}
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    const active = btn.dataset.lang === currentLang;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const val = tr(el.dataset.i18n);
+    if (val) el.textContent = val;
+  });
+
+  document.querySelectorAll("[data-i18n-html]").forEach(el => {
+    const val = tr(el.dataset.i18nHtml);
+    if (val) el.innerHTML = val;
+  });
+
+  const modal = document.getElementById("checkoutModal");
+  const isPaymentOpen = modal?.classList.contains("show") && !document.getElementById("paymentStep")?.hidden;
+  const titleEl = document.getElementById("checkoutTitle");
+  const eyebrowEl = document.getElementById("checkoutEyebrow");
+  if (titleEl) titleEl.textContent = isPaymentOpen ? tr("pay_title") : tr("checkout_title");
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(isPaymentOpen ? tr("pay_eyebrow") : tr("checkout_eyebrow"))}`;
+
+  renderProducts();
+  renderCart();
+  if (modal?.classList.contains("show") && !isPaymentOpen) {
+    updateCheckoutTotals();
+  }
+}
 
 const rupiah = n => new Intl.NumberFormat("id-ID", {
   style: "currency",
@@ -125,7 +329,7 @@ function renderProducts(forceImages = false) {
               : `<div class="product-art">${esc(p.code || p.name.split(" ")[0])}<small>TN.IMGNE / OBJECT</small></div>`
             }
             ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}
-            <span class="product-view-hint">VIEW PRODUCT ↗</span>
+            <span class="product-view-hint">${esc(tr("view_product"))}</span>
           </div>
         </button>
         <div class="product-detail">
@@ -137,11 +341,11 @@ function renderProducts(forceImages = false) {
         </div>
         <button class="add-btn" type="button"
           onclick="addToCart('${esc(p.id)}')">
-          ${p.stock > 0 ? "ADD TO BAG +" : "OUT OF STOCK"}
+          ${p.stock > 0 ? tr("add_to_bag") : tr("out_of_stock")}
         </button>
       </article>
     `;
-  }).join("") || "<p class='loading'>No products in this collection yet.</p>";
+  }).join("") || `<p class='loading'>${esc(tr("empty_inventory"))}</p>`;
 
   hydrateProductImages(forceImages);
 }
@@ -260,7 +464,8 @@ function openProduct(p, push = true) {
 
   document.getElementById("galleryAdd").disabled = Number(p.stock) < 1;
   document.getElementById("galleryAdd").textContent =
-    p.stock > 0 ? "ADD TO BAG +" : "OUT OF STOCK";
+    p.stock > 0 ? tr("add_to_bag") : tr("out_of_stock");
+  document.getElementById("shareProduct").textContent = tr("share_product");
 
   document.getElementById("galleryThumbs").innerHTML = imgs.map((url, i) => `
     <button type="button"
@@ -403,7 +608,7 @@ async function shareCurrentProduct() {
       await navigator.share({ title: activeProduct.name, url: url.href });
     } else {
       await navigator.clipboard.writeText(url.href);
-      toast("Product link copied");
+      toast(tr("link_copied_toast"));
     }
   } catch (e) {
     if (e.name !== "AbortError") toast("Unable to share link");
@@ -438,7 +643,7 @@ function saveCart() {
 
 function addToCart(id) {
   const p = inventory.find(x => String(x.id) === String(id));
-  if (!p || p.stock < 1) return toast("Product is out of stock");
+  if (!p || p.stock < 1) return toast(tr("out_stock_toast"));
 
   const line = cart.find(x => String(x.id) === String(id));
 
@@ -451,7 +656,7 @@ function addToCart(id) {
   });
 
   saveCart();
-  toast("Added to your bag");
+  toast(tr("added_toast"));
 }
 
 function cartProduct(line) {
@@ -489,7 +694,7 @@ function renderCart() {
           <button class="close" type="button" onclick="removeLine(${i})">×</button>
         </div>
       ` : "";
-    }).join("") || "<p class='loading'>Your bag is empty.</p>";
+    }).join("") || `<p class='loading'>${esc(tr("empty_bag_text"))}</p>`;
   }
 }
 
@@ -533,7 +738,7 @@ document.querySelectorAll("[data-close]").forEach(x => x.onclick = closeAll);
 overlay?.addEventListener("click", closeAll);
 
 document.getElementById("checkoutStart")?.addEventListener("click", () => {
-  if (!cart.length) return toast("Your bag is empty");
+  if (!cart.length) return toast(tr("empty_bag_toast"));
 
   drawer?.classList.remove("show");
   drawer?.setAttribute("aria-hidden", "true");
@@ -558,10 +763,10 @@ async function copyTextValue(value, label) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
+      toast(`${label} ${tr("copied_toast")}`);
     } else {
       throw new Error("clipboard fallback");
     }
-    toast(`${label} copied`);
   } catch {
     try {
       const ta = document.createElement("textarea");
@@ -578,7 +783,7 @@ async function copyTextValue(value, label) {
       ta.setSelectionRange(0, text.length);
       document.execCommand("copy");
       ta.remove();
-      toast(`${label} copied`);
+      toast(`${label} ${tr("copied_toast")}`);
     } catch {
       toast("Unable to copy automatically");
     }
@@ -713,10 +918,10 @@ function updateCheckoutTotals() {
     document.getElementById("checkoutTotal").textContent = rupiah(sub + quote.cost);
     if (quoteEl) quoteEl.textContent = `${quote.label} — ${rupiah(quote.cost)}`;
   } else {
-    if (labelEl) labelEl.textContent = "Select province";
-    document.getElementById("shippingCost").textContent = "Select province";
+    if (labelEl) labelEl.textContent = tr("select_province_short");
+    document.getElementById("shippingCost").textContent = tr("select_province_short");
     document.getElementById("checkoutTotal").textContent = rupiah(sub);
-    if (quoteEl) quoteEl.textContent = "Select your destination province to calculate national J&T / JNE rate.";
+    if (quoteEl) quoteEl.textContent = tr("select_province_quote");
   }
 }
 
@@ -727,8 +932,8 @@ function renderCheckout() {
   const eyebrowEl = document.getElementById("checkoutEyebrow");
   if (formEl) formEl.hidden = false;
   if (stepEl) stepEl.hidden = true;
-  if (titleEl) titleEl.textContent = "COMPLETE YOUR ORDER";
-  if (eyebrowEl) eyebrowEl.innerHTML = "<span></span> SECURE CHECKOUT";
+  if (titleEl) titleEl.textContent = tr("checkout_title");
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(tr("checkout_eyebrow"))}`;
 
   populateProvinces();
   populatePaymentMethods();
@@ -755,8 +960,8 @@ function showManualPayment(result, customer, orderedItems) {
   const eyebrowEl = document.getElementById("checkoutEyebrow");
   if (formEl) formEl.hidden = true;
   if (stepEl) stepEl.hidden = false;
-  if (titleEl) titleEl.textContent = "COMPLETE YOUR PAYMENT";
-  if (eyebrowEl) eyebrowEl.innerHTML = "<span></span> ORDER CREATED · MANUAL PAYMENT";
+  if (titleEl) titleEl.textContent = tr("pay_title");
+  if (eyebrowEl) eyebrowEl.innerHTML = `<span></span> ${esc(tr("pay_eyebrow"))}`;
 
   const orderCode = result.order_code || "-";
   const totalAmount = Number(result.total || 0);
@@ -783,7 +988,7 @@ function showManualPayment(result, customer, orderedItems) {
         <div class="qris-frame">
           <img src="${esc(mp.QRIS_IMAGE)}" alt="TN.IMGNE QRIS QR Code" loading="eager">
         </div>
-        <a class="acid-button full-button" href="${esc(mp.QRIS_IMAGE)}" download="TN-IMGNE-QRIS.png">SAVE / DOWNLOAD QRIS ↓</a>
+        <a class="acid-button full-button" href="${esc(mp.QRIS_IMAGE)}" download="TN-IMGNE-QRIS.png">${esc(tr("save_qris_btn"))}</a>
       </article>
     `);
   }
@@ -797,7 +1002,7 @@ function showManualPayment(result, customer, orderedItems) {
           <strong>${esc(mp.BANK_ACCOUNT)}</strong>
           ${mp.BANK_HOLDER ? `<p>a.n. ${esc(mp.BANK_HOLDER)}</p>` : ""}
         </div>
-        <button type="button" class="copy-chip" data-copy-value="${esc(rawBank)}" data-copy-label="Bank account number">COPY NO. REKENING</button>
+        <button type="button" class="copy-chip" data-copy-value="${esc(rawBank)}" data-copy-label="No. Rekening">${esc(tr("copy_account_btn"))}</button>
       </article>
     `);
   }
@@ -877,7 +1082,7 @@ function showManualPayment(result, customer, orderedItems) {
 document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   e.preventDefault();
 
-  if (!cart.length) return toast("Your bag is empty");
+  if (!cart.length) return toast(tr("empty_bag_toast"));
   if (!hasSupabase) return toast("Connect Supabase first.");
 
   const form = Object.fromEntries(new FormData(e.target));
@@ -885,7 +1090,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
   const orderedItems = getCheckoutShippingItems();
 
   btn.disabled = true;
-  btn.textContent = "CREATING ORDER...";
+  btn.textContent = tr("creating_order");
 
   try {
     const response = await fetch("/api/create-payment", {
@@ -916,13 +1121,13 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async e => {
     saveCart();
     e.target.reset();
     showManualPayment(result, form, orderedItems);
-    toast("Order saved — complete payment below");
+    toast(tr("order_saved_toast"));
 
   } catch (err) {
     toast(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "PLACE ORDER & PAY ↗";
+    btn.textContent = tr("place_order_btn");
   }
 });
 
@@ -941,18 +1146,8 @@ document.getElementById("filters")?.addEventListener("click", e => {
   renderProducts(true);
 });
 
-document.querySelectorAll("[data-collection]").forEach(a => {
-  a.addEventListener("click", () => {
-    activeFilter = a.dataset.collection;
-
-    document.querySelectorAll(".filter").forEach(x => {
-      const active = x.dataset.filter === activeFilter;
-      x.classList.toggle("active", active);
-      x.setAttribute("aria-pressed", String(active));
-    });
-
-    renderProducts(true);
-  });
+document.querySelectorAll(".lang-btn").forEach(btn => {
+  btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
 });
 
 document.querySelectorAll('a[href="#shop"]').forEach(a => {
@@ -983,5 +1178,5 @@ if (cfg?.CONTACT_EMAIL) {
   }
 }
 
+applyLanguage(currentLang);
 loadProducts();
-renderCart();
