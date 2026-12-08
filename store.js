@@ -97,7 +97,7 @@ function hydrateProductImages(force = false) {
       }
       observer.unobserve(img);
     });
-  }, { rootMargin: "350px 0px" });
+  }, { rootMargin: "900px 0px" });
 
   imgs.forEach(img => productImageObserver.observe(img));
 }
@@ -953,6 +953,10 @@ document.querySelectorAll("[data-collection]").forEach(a => {
 
     renderProducts(true);
   });
+});
+
+document.querySelectorAll('a[href="#shop"]').forEach(a => {
+  a.addEventListener("click", () => hydrateProductImages(true));
 });
 
 document.getElementById("hamb")?.addEventListener("click", () => {
