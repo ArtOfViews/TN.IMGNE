@@ -895,4 +895,47 @@ document.querySelectorAll(".tab").forEach(button => {
   });
 });
 
+function setupAdminInstallAndPwa() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("admin-sw.js").catch(() => {});
+  }
+
+  const isMacNative = navigator.userAgent.includes("TnImgneAdminMac");
+  const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator?.standalone === true;
+
+  let deferredPrompt = null;
+  const installBtn = $("installAppBtn");
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    if (installBtn && !isMacNative && !isStandalone) {
+      installBtn.hidden = false;
+    }
+  });
+
+  installBtn?.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  const iosHint = $("iosInstallHint");
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const dismissed = (() => {
+    try { return localStorage.getItem("tn_ios_hint_dismissed") === "1"; } catch { return false; }
+  })();
+
+  if (iosHint && isIos && !isStandalone && !isMacNative && !dismissed) {
+    iosHint.hidden = false;
+  }
+
+  $("dismissIosHint")?.addEventListener("click", () => {
+    if (iosHint) iosHint.hidden = true;
+    try { localStorage.setItem("tn_ios_hint_dismissed", "1"); } catch {}
+  });
+}
+
+setupAdminInstallAndPwa();
 init();

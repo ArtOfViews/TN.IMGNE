@@ -1,0 +1,25 @@
+{
+  "name": "Tn.Imgne Admin",
+  "short_name": "Tn.Imgne",
+  "description": "Control room for Tn.Imgne products, stock, and orders.",
+  "start_url": "/admin.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#11120f",
+  "theme_color": "#171917",
+  "icons": [
+    {
+      "src": "images/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

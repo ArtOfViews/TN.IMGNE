@@ -6,16 +6,52 @@ body.admin-body {
 
 .admin-top {
   min-height: 75px;
-  padding: 0 5%;
+  padding: env(safe-area-inset-top) 5% 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   border-bottom: 1px solid #393d33;
 }
 
-.admin-top > a:last-child {
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-top-actions > a {
   font: 10px var(--mono);
   color: #aeb1a6;
+  white-space: nowrap;
+}
+
+.install-btn {
+  padding: 9px 12px;
+  min-height: 40px;
+}
+
+.ios-install-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 5%;
+  background: #1f221e;
+  border-bottom: 1px solid #414538;
+  border-left: 4px solid var(--red);
+  color: #efeee7;
+  font: 11px/1.6 var(--body);
+}
+
+.ios-install-hint button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #55594f;
+  background: transparent;
+  color: #efeee7;
+  font-size: 20px;
+  cursor: pointer;
 }
 
 .admin-wrap {
@@ -121,7 +157,8 @@ body.admin-body {
   background: none;
   border: 1px solid #55594c;
   color: #eee;
-  padding: 12px 15px;
+  min-height: 44px;
+  padding: 10px 15px;
   font: 10px var(--mono);
   cursor: pointer;
 }
@@ -130,7 +167,8 @@ body.admin-body {
   background: var(--acid);
   border: 1px solid var(--acid);
   color: #ffffff;
-  padding: 12px 18px;
+  min-height: 44px;
+  padding: 10px 18px;
   font: 10px var(--mono);
   letter-spacing: 1px;
   cursor: pointer;
@@ -207,7 +245,8 @@ td img {
   background: none;
   border: 1px solid #555;
   color: #eee;
-  padding: 7px;
+  min-height: 36px;
+  padding: 7px 10px;
   font: 9px var(--mono);
   cursor: pointer;
 }
