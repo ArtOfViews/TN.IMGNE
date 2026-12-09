@@ -105,7 +105,8 @@ const I18N = {
     back_store_btn: "BACK TO STORE",
     chat_us: "CHAT WITH US ↗",
     copy_account_btn: "COPY NO. REKENING",
-    save_qris_btn: "SAVE / DOWNLOAD QRIS ↓"
+    save_qris_btn: "SAVE / DOWNLOAD QRIS ↓",
+    install_app: "INSTALL APP ↓"
   },
   id: {
     nav_shop: "KATALOG",
@@ -182,7 +183,8 @@ const I18N = {
     back_store_btn: "KEMBALI KE TOKO",
     chat_us: "CHAT KAMI ↗",
     copy_account_btn: "SALIN NO. REKENING",
-    save_qris_btn: "SIMPAN / UNDUH QRIS ↓"
+    save_qris_btn: "SIMPAN / UNDUH QRIS ↓",
+    install_app: "PASANG APLIKASI ↓"
   }
 };
 
@@ -1178,5 +1180,33 @@ if (cfg?.CONTACT_EMAIL) {
   }
 }
 
+function setupStorePwa() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  const isMacNative = navigator.userAgent.includes("TnImgneStoreMac");
+  const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator?.standalone === true;
+  const btn = document.getElementById("installStoreBtn");
+  let deferredPrompt = null;
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    if (btn && !isMacNative && !isStandalone) {
+      btn.hidden = false;
+    }
+  });
+
+  btn?.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    btn.hidden = true;
+  });
+}
+
+setupStorePwa();
 applyLanguage(currentLang);
 loadProducts();

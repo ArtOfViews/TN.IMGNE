@@ -1,0 +1,25 @@
+{
+  "name": "Tn.Imgne — Goods Division",
+  "short_name": "Tn.Imgne",
+  "description": "Independent graphic goods for people who move to their own frequency.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e8e6dc",
+  "theme_color": "#171917",
+  "icons": [
+    {
+      "src": "images/store-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/store-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

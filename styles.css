@@ -176,8 +176,14 @@ button { cursor: pointer; }
   color: #eeeDE5; background: #171917; border-top: 1px solid #3a3d36;
 }
 .footer-brand .brand-name { font-size: 29px; }
-.footer-links { display: flex; gap: 10px 24px; flex-wrap: wrap; }
+.footer-links { display: flex; gap: 10px 24px; flex-wrap: wrap; align-items: center; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: #b8baaf; font-size: 9px; padding: 12px 4px; }
+.install-store-btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--acid); background: var(--acid); color: #ffffff;
+  font: 9px var(--mono); letter-spacing: 1px;
+}
+.install-store-btn:hover { background: var(--red); border-color: var(--red); }
 .site-footer > small { color: #a0a297; font: 8px var(--mono); letter-spacing: 1px; }
 
 .chat-float {
